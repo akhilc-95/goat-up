@@ -56,7 +56,56 @@ export class Input {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  clearTouch() { for (const k in this.touch) this.touch[k] = false; document.querySelectorAll('.ctl.down').forEach((b) => b.classList.remove('down')); }
+  // Simple phone controls: left half = slide your thumb to move (slide down to drop),
+  // right half = tap to jump (hold for a higher jump, tap again in the air to double jump)
+  bindTouchpad(pad, stick, knob) {
+    const DEAD = 14, DROP = 42, RANGE = 40;
+    let moveId = null, ox = 0, oy = 0;
+    const jumps = new Set();
+    const setStick = (dx, dy) => {
+      const d = Math.hypot(dx, dy) || 1, k = Math.min(1, RANGE / d);
+      knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.usingTouch = true;
+      if (this.onAny) this.onAny(e);
+      pad.classList.add('used');
+      try { pad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const r = pad.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < r.width / 2 && moveId === null) {
+        moveId = e.pointerId; ox = x; oy = y;
+        stick.style.left = `${x}px`; stick.style.top = `${y}px`; stick.classList.remove('hidden'); setStick(0, 0);
+      } else {
+        jumps.add(e.pointerId);
+        this.pressedQueue++; this.touch.jump = true;
+        const fx = document.createElement('div'); fx.className = 'jumpfx'; fx.style.left = `${x}px`; fx.style.top = `${y}px`;
+        pad.append(fx); setTimeout(() => fx.remove(), 400);
+      }
+    });
+    pad.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== moveId) return;
+      const r = pad.getBoundingClientRect();
+      let dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy;
+      // the stick follows a thumb that slides far, so turning around is quick
+      if (Math.abs(dx) > RANGE * 1.6) { ox += dx - Math.sign(dx) * RANGE * 1.6; dx = Math.sign(dx) * RANGE * 1.6; stick.style.left = `${ox}px`; }
+      this.touch.left = dx < -DEAD; this.touch.right = dx > DEAD;
+      this.touch.down = dy > DROP && Math.abs(dy) > Math.abs(dx);
+      setStick(dx, dy);
+    });
+    const up = (e) => {
+      if (e.pointerId === moveId) {
+        moveId = null; this.touch.left = this.touch.right = this.touch.down = false; stick.classList.add('hidden');
+      }
+      if (jumps.delete(e.pointerId) && jumps.size === 0) this.touch.jump = false;
+    };
+    pad.addEventListener('pointerup', up);
+    pad.addEventListener('pointercancel', up);
+    pad.addEventListener('lostpointercapture', up);
+    pad.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  clearTouch() { for (const k in this.touch) this.touch[k] = false; document.querySelectorAll('.ctl.down').forEach((b) => b.classList.remove('down')); const st = document.getElementById('stick'); if (st) st.classList.add('hidden'); }
 
   // Build this step's input for the local goat
   read() {

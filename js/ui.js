@@ -18,12 +18,13 @@ export class UI {
       hearts: $('hearts'), hazardTag: $('hazardTag'), hazardText: $('hazardText'), hazardBar: $('hazardBar'), hurt: $('hurtFlash'),
     };
     this.last = {};
-    this.screens = ['menu', 'how', 'pause', 'results', 'store'];
+    this.screens = ['menu', 'how', 'pause', 'results', 'store', 'multi'];
     this.buildLegend();
     this.buildTrack();
   }
 
   show(id) {
+    this.current = id;
     for (const s of this.screens) $(s).classList.toggle('hidden', s !== id);
     const shown = id ? $(id) : null;
     if (shown) {
@@ -203,6 +204,7 @@ export class UI {
     $('resPrev').classList.toggle('hidden', !win && !s.prevBest);
     $('resPrev').textContent = s.prevBest ? `Personal best: ${formatTime(s.prevBest.time, true)} · ${s.prevBest.score.toLocaleString('en-US')} pts` : 'First summit! Your times are saved on this device.';
     const breakdown = $('resFoodTypes');
+    breakdown.classList.remove('hidden');
     breakdown.innerHTML = '';
     for (const key of Object.keys(FOOD)) {
       const n = s.foodByType[key] || 0;

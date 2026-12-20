@@ -54,7 +54,8 @@ export class Game {
     this.seed = race ? race.seed : Math.floor(Math.random() * 1e9);
     this.mountain = new Mountain(this.seed, this.level);
     this.rec = new GhostRecorder();
-    this.rival = race ? new GhostPlayer(race) : null;
+    this.rival = race && race.frames ? new GhostPlayer(race) : null;
+    this.remotes = new Map();   // other live players' goats (multiplayer)
     this.scenery = new Scenery(this.mountain, this.scenario);
     // horns show the highest level you have reached with diamonds
     this.goat = new Goat({ ...PLAYER, rank: LEVELS[this.progress.unlocked].rank, id: 0, local: true });
@@ -96,6 +97,7 @@ export class Game {
   // ---------- screen flow ----------
   start(race = null) {
     this.sound.unlock();
+    this.net = null;
     this.newRun(race);
     this.ui.show(null);
     this.ui.hud(true);
@@ -149,6 +151,28 @@ export class Game {
     this.progress.level = this.progress.unlocked; saveProgress(this.progress);
     this.start();
   }
+  // live multiplayer: everyone gets the same mountain from the host
+  startMulti(setup, net) { this.start(setup); this.net = net; }
+  updateRemotes(dt) {
+    const net = this.net, seen = new Set();
+    for (const [id, st] of net.states) {
+      if (id === net.id) continue;
+      seen.add(id);
+      let r = this.remotes.get(id);
+      if (!r) {
+        r = { x: st.x, y: st.y, face: 1, state: 'idle', rank: 'bronze', color: '#2f8fe0',
+          anim: { sx: 1, sy: 1, tilt: 0, spin: 0, run: 0, eat: 0, celebrate: 0, blink: 1 } };
+        this.remotes.set(id, r);
+      }
+      const k = Math.min(1, dt * 14);           // glide toward the latest position
+      if (Math.abs(st.y - r.y) > 400) { r.x = st.x; r.y = st.y; }
+      r.x += (st.x - r.x) * k; r.y += (st.y - r.y) * k;
+      r.face = st.f; r.state = st.s; r.anim.run += dt * 14;
+      const p = net.players.find((q) => q.id === id);
+      if (p) { r.name = p.name; r.color = p.color; r.rank = p.rank; r.skin = p.skin; r.deco = p.deco; }
+    }
+    for (const id of this.remotes.keys()) if (!seen.has(id)) this.remotes.delete(id);
+  }
   // race your best climb on this level, on the same mountain
   raceGhost() {
     if (this.rival && this.rival.data.friend) return this.start(this.rival.data);   // rematch a friend
@@ -185,6 +209,7 @@ export class Game {
       inp.jumpPressed = this.input.takeJump();
       this.stats.time += dt;
       this.rec.sample(dt, this.goat);
+      if (this.net) this.net.tick(dt, this.goat, -this.goat.y);
     } else {
       this.input.pressedQueue = 0;
       if (this.mode === 'finished') {
@@ -198,6 +223,7 @@ export class Game {
 
     g.update(dt, inp, this.mountain);
     if (this.rival && (this.mode === 'play' || this.mode === 'finished')) this.rival.at(this.stats.time);
+    if (this.net) this.updateRemotes(dt);
     this.handleEvents(g);
     const playing = this.mode === 'play';
     for (const bg of this.guards) {
@@ -400,6 +426,7 @@ export class Game {
     s.outcome = 'caught';
     s.by = by;
     s.levelIndex = this.levelIndex;
+    s.mp = !!this.net;
     s.ghostRace = this.rival ? { theirs: this.rival.data.time, friend: !!this.rival.data.friend } : null;
     s.levelIndex = this.levelIndex;
     this.progress.skill = clamp(this.progress.skill + SKILL.lose, SKILL.min, SKILL.max);
@@ -410,6 +437,7 @@ export class Game {
       if (this.mode !== 'finished' || this.outcome !== 'caught') return;
       this.ui.results(s, this.progress);
       this.ui.show('results');
+      if (this.onResults) this.onResults(s);
     }, 1600);
   }
 
@@ -517,6 +545,7 @@ export class Game {
     const before = this.progress.skill;
     this.progress.skill = clamp(before + SKILL.win + (this.hearts === HEARTS ? SKILL.flawless : 0), SKILL.min, SKILL.max);
     s.eagleSharper = this.progress.skill > before;
+    if (this.net) { s.mp = true; this.net.finished(s.time); }
     // ghost: remember this climb if it is your fastest on this level
     const old = ghostFor(this.levelIndex);
     s.ghostRace = this.rival ? { theirs: this.rival.data.time, friend: !!this.rival.data.friend } : null;
@@ -533,6 +562,7 @@ export class Game {
       if (this.mode !== 'finished' || this.outcome !== 'summit') return;
       this.ui.results(s, this.progress);
       this.ui.show('results');
+      if (this.onResults) this.onResults(s);
     }, 1900);
   }
 
@@ -593,6 +623,12 @@ export class Game {
     for (const gh of this.ghosts) drawGoat(ctx, gh, this.time, { alpha: gh.t * 0.9, scale: 1.12, state: gh.state, palette: look.pal });
     const blink = g.hurt > 0 && Math.floor(this.time * 14) % 2 === 0;
     g.color = look.bandana;
+    if (this.net && this.mode !== 'menu') {
+      for (const r of this.remotes.values()) {
+        drawGoat(ctx, r, this.time, { palette: skinById(r.skin).pal, deco: r.deco, alpha: 0.88, scale: 1.12 });
+        this.drawNameplate(ctx, r, (r.name || 'Goat').toUpperCase());
+      }
+    }
     if (this.rival && this.mode !== 'menu') {
       const rg = this.rival.goat, d = this.rival.data;
       drawGoat(ctx, rg, this.time, { palette: skinById(d.skin).pal, deco: d.deco, alpha: 0.42, scale: 1.12 });
@@ -700,7 +736,8 @@ export class Game {
     ctx.save();
     ctx.font = '13px "Nunito", sans-serif';
     ctx.textAlign = 'center';
-    const w = label === 'YOU' ? 34 : 62;
+    ctx.font = '800 12px "Nunito", sans-serif';
+    const w = Math.max(34, ctx.measureText(label).width + 16);
     ctx.fillStyle = 'rgba(30,22,18,0.55)';
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(g.x - w / 2, y - 11, w, 18, 9) : ctx.rect(g.x - w / 2, y - 11, w, 18); ctx.fill();
     ctx.fillStyle = g.color;

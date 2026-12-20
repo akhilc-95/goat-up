@@ -14,6 +14,8 @@
 //   particles.js  dust, sparkles, confetti, floating text
 //   audio.js      sound effects made in code
 //   input.js      keyboard and touch buttons
+//   net.js        live multiplayer connection (PeerJS, no accounts)
+//   mpUI.js       multiplayer screen: quick match, rooms, lobby, ranking
 //   ghost.js      records your best climb and replays it as a ghost goat
 //   store.js      store items, prices and the spare-diamond rule
 //   storeUI.js    the store screen
@@ -25,6 +27,7 @@ import { Game } from './game.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { StoreUI } from './storeUI.js';
+import { MultiUI } from './mpUI.js';
 import { ghostFor, encodeGhost, decodeGhost } from './ghost.js';
 import { buildScenario } from './scenario.js';
 import { formatTime } from './ui.js';
@@ -42,6 +45,12 @@ function boot() {
   input.bindButton($('btnRight'), 'right');
   input.bindButton($('btnDown'), 'down');
   input.bindButton($('btnJump'), 'jump');
+  input.bindTouchpad($('touchpad'), $('stick'), $('knob'));
+  // phone controls: 'swipe' (default, simple) or 'buttons' (classic)
+  let ctlMode = 'swipe';
+  try { ctlMode = localStorage.getItem('goatup.controls') || 'swipe'; } catch (e) { /* storage off */ }
+  const paintCtl = () => { $('app').classList.toggle('swipe', ctlMode === 'swipe'); $('ctlModeBtn').textContent = ctlMode === 'swipe' ? 'Controls: Swipe' : 'Controls: Buttons'; };
+  paintCtl();
 
   // show touch buttons on touch screens, keyboard hints elsewhere
   const app = $('app');
@@ -57,13 +66,28 @@ function boot() {
   const store = new StoreUI(game, sound);
   click('storeBtn', () => store.open());
   click('storeClose', () => { store.close(); ui.setBest(game.bestHere(), game.levelIndex, game.progress); ui.show('menu'); });
+  click('ctlModeBtn', () => { ctlMode = ctlMode === 'swipe' ? 'buttons' : 'swipe'; try { localStorage.setItem('goatup.controls', ctlMode); } catch (e) { /* storage off */ } paintCtl(); input.clearTouch(); });
   click('howBtn', () => ui.show('how'));
   click('howClose', () => ui.show(game.mode === 'menu' ? 'menu' : null));
   click('pauseBtn', () => game.pause());
   click('resumeBtn', () => game.resume());
   click('restartBtn', () => game.start());
   click('menuBtn', () => game.toMenu());
-  click('againBtn', () => ($('againBtn').dataset.action === 'next' ? game.nextLevel() : game.start()));
+  const mp = new MultiUI(game, ui, sound);
+  click('mpBtn', () => mp.open());
+  // live multiplayer needs the game to be its own web page (not shown inside another page)
+  if (window.top !== window) $('mpBtn').classList.add('hidden');
+  click('quickBtn', () => mp.quick());
+  click('createBtn', () => mp.create());
+  click('joinBtn', () => mp.join($('codeInput').value));
+  click('inviteBtn', () => mp.invite());
+  click('mpGo', () => mp.startRace());
+  click('mpBack', () => { if (mp.net) mp.leave(); else { ui.setBest(game.bestHere(), game.levelIndex, game.progress); ui.show('menu'); } });
+  const roomFromLink = () => { const m = location.hash.match(/[#&]room=([A-Za-z0-9]{5})/); if (m && !mp.net) { mp.open(); $('codeInput').value = m[1].toUpperCase(); mp.join(m[1]); } };
+  click('againBtn', () => {
+    const a = $('againBtn').dataset.action;
+    if (a === 'lobby') mp.backToLobby(); else if (a === 'next') game.nextLevel(); else game.start();
+  });
   click('replayBtn', () => game.start());
   click('raceBtn', () => game.raceGhost());
   click('lvPrev', () => game.changeLevel(-1));
@@ -95,7 +119,7 @@ function boot() {
     showChallenge();
   };
   readHash();
-  window.addEventListener('hashchange', readHash);
+  window.addEventListener('hashchange', () => { readHash(); roomFromLink(); });
   click('acceptBtn', () => { if (challenge) game.start(challenge); });
   click('challengeBtn', async () => {
     const g = ghostFor(game.levelIndex);
@@ -115,7 +139,9 @@ function boot() {
   });
 
   ui.show('menu');
-  window.__goat = game; // handy for testing in the browser console
+  roomFromLink();
+  window.__goat = game;
+  window.__mp = mp; // handy for testing in the browser console
 }
 
 // Wait for the fonts so canvas text uses them, but never wait long

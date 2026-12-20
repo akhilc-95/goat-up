@@ -43,6 +43,11 @@
         <div class="rail"><div id="ticks"></div><div class="fill" id="trackFill"></div><div class="best" id="trackBest"></div><div class="you" id="trackYou"></div></div>
       </div>
       <div id="banner" class="banner"></div>
+      <div class="touchpad" id="touchpad" aria-hidden="true">
+        <div class="pad-half left"><span>Slide to move</span></div>
+        <div class="pad-half right"><span>Tap to jump</span></div>
+        <div class="stick hidden" id="stick"><div class="knob" id="knob"></div></div>
+      </div>
       <div class="controls" id="controls">
         <div class="dpad">
           <button class="ctl" id="btnLeft" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg></button>
@@ -85,6 +90,7 @@
           <button class="arrow" id="lvNext" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
         <button class="btn primary" id="playBtn">Play</button>
+        <button class="btn mp" id="mpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="9" r="3.2"/><path d="M2.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M11 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/></svg>Multiplayer</button>
         <div class="row">
           <button class="btn ghost store-btn" id="storeBtn"><i></i>Store</button>
           <button class="btn ghost" id="howBtn">How to play</button>
@@ -93,7 +99,33 @@
         <p class="scenario" id="scenarioLine"></p>
         <div class="gembar"><i></i><div class="track2"><div id="gemFill"></div></div><span id="gemText"></span></div>
         <p class="best" id="bestLine"></p>
-        <p class="stage-note">Collect diamonds to level up. Every climb is a new place, season and weather.</p>
+        
+      </div>
+    </section>
+
+    <!-- ===== Multiplayer ===== -->
+    <section id="multi" class="screen dim hidden">
+      <div class="panel mp-panel">
+        <h2>Multiplayer</h2>
+        <label class="namefield"><span>Your name</span><input id="mpName" maxlength="14" autocomplete="nickname" spellcheck="false"></label>
+        <div id="mpStart" class="mp-view">
+          <button class="btn primary" id="quickBtn">Quick match</button>
+          <p class="mp-hint">Race anyone who is online right now.</p>
+          <button class="btn ghost dark" id="createBtn">Create a room for friends</button>
+          <div class="joinrow">
+            <input id="codeInput" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
+            <button class="btn ghost dark" id="joinBtn">Join</button>
+          </div>
+        </div>
+        <div id="mpLobby" class="mp-view hidden">
+          <div class="roomcode"><span id="roomLabel">Room code</span><b id="roomCode">-----</b></div>
+          <button class="btn ghost dark" id="inviteBtn">Invite friends</button>
+          <input class="sharelink hidden" id="roomLink" readonly aria-label="Room link to copy">
+          <ul class="mp-players" id="mpPlayers"></ul>
+          <button class="btn primary" id="mpGo">Start race</button>
+        </div>
+        <p class="mp-status" id="mpStatus" aria-live="polite"></p>
+        <button class="btn ghost dark" id="mpBack">Back</button>
       </div>
     </section>
 
@@ -127,6 +159,7 @@
         <p class="lead">Climb from the valley to the summit flag. Survive black goats and wild mountain events. Collect diamonds to unlock harder levels and new horns.</p>
         <h3>Controls</h3>
         <ul class="controls-list">
+          <li><b>On a phone</b><span>Left side: slide your thumb left or right to move, slide down to drop. Right side: tap to jump, tap again in the air to double jump. Prefer buttons? Switch in the pause menu.</span></li>
           <li><b>Move</b><span>Left and right buttons, or <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></span></li>
           <li><b>Jump</b><span>Jump button, or <kbd>Space</kbd> / <kbd>↑</kbd>. Hold for a higher jump.</span></li>
           <li><b>Double jump</b><span>Press jump again while in the air.</span></li>
@@ -158,6 +191,7 @@
         <h2>Paused</h2>
         <button class="btn primary" id="resumeBtn">Resume</button>
         <button class="btn ghost dark" id="restartBtn">Restart climb</button>
+        <button class="btn ghost dark" id="ctlModeBtn">Controls: Swipe</button>
         <button class="btn ghost dark" id="menuBtn">Main menu</button>
       </div>
     </section>
@@ -178,6 +212,7 @@
           <div><span>Stomps</span><b id="resSaves">0</b></div>
         </div>
         <div class="gembar light"><i></i><div class="track2"><div id="resGemFill"></div></div><span id="resGemText"></span></div>
+        <ol class="mprank hidden" id="mpRank"></ol>
         <div class="foodtypes" id="resFoodTypes"></div>
         <p class="prev" id="resPrev"></p>
         <p class="prev hidden" id="resEagle"></p>
@@ -193,6 +228,7 @@
     </section>
   </div>
 </div>
+<script src="js/vendor/peerjs.min.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
