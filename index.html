@@ -203,26 +203,23 @@
         <h2 class="big" id="resTime">0:00.0</h2>
         <p class="badge hidden" id="resBest"></p>
         <div class="levelup hidden" id="resLevelUp"><canvas id="resHorn" width="96" height="96"></canvas><div><b>Level up!</b><span id="resLevelText"></span></div></div>
-        <div class="stats">
+        <div class="stats two">
           <div><span>Score</span><b id="resScore">0</b></div>
-          <div><span id="resBonusLbl">Summit bonus</span><b id="resBonus">0</b></div>
-          <div><span>Food eaten</span><b id="resFood">0</b></div>
-          <div><span>Best combo</span><b id="resCombo">0</b></div>
-          <div><span>Big falls</span><b id="resFalls">0</b></div>
-          <div><span>Stomps</span><b id="resSaves">0</b></div>
+          <div><span id="resBestLbl">Best time</span><b id="resBestVal">—</b></div>
         </div>
         <div class="gembar light"><i></i><div class="track2"><div id="resGemFill"></div></div><span id="resGemText"></span></div>
         <ol class="mprank hidden" id="mpRank"></ol>
-        <div class="foodtypes" id="resFoodTypes"></div>
-        <p class="prev" id="resPrev"></p>
-        <p class="prev hidden" id="resEagle"></p>
+        <div hidden>
+          <span id="resBonusLbl"></span><b id="resBonus"></b><b id="resFood"></b><b id="resCombo"></b><b id="resFalls"></b><b id="resSaves"></b>
+          <div id="resFoodTypes"></div><p id="resPrev"></p><p id="resEagle"></p>
+        </div>
         <button class="btn primary" id="againBtn">Climb again</button>
         <div class="duo">
           <button class="btn ghost dark hidden" id="raceBtn">Race your ghost</button>
           <button class="btn ghost dark hidden" id="challengeBtn">Challenge a friend</button>
         </div>
         <input class="sharelink hidden" id="shareLink" readonly aria-label="Challenge link to copy">
-        <button class="btn ghost dark hidden" id="replayBtn">Replay this level</button>
+        <button class="btn ghost dark hidden" id="replayBtn" hidden>Replay this level</button>
         <button class="btn ghost dark" id="resMenuBtn">Main menu</button>
       </div>
     </section>

@@ -277,3 +277,5 @@ kbd{display:inline-block;min-width:1.7em;padding:0 .35em;border-radius:6px;backg
 .mprank li{counter-increment:r}.mprank li::before{content:counter(r);font:18px/1 var(--display);color:#b4561a;width:16px}
 .mprank li.me{border-color:#ffb32e}
 .btn.mp:disabled,.mp-view .btn:disabled{opacity:.55}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.two b{font:26px/1.1 var(--display);color:#3a2316}
+[hidden]{display:none!important}

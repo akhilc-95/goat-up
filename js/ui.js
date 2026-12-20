@@ -203,6 +203,9 @@ export class UI {
     badge.classList.toggle('hidden', msgs.length === 0 || !win);
     $('resPrev').classList.toggle('hidden', !win && !s.prevBest);
     $('resPrev').textContent = s.prevBest ? `Personal best: ${formatTime(s.prevBest.time, true)} · ${s.prevBest.score.toLocaleString('en-US')} pts` : 'First summit! Your times are saved on this device.';
+    const lvBest = progress.best[s.levelIndex];
+    $('resBestLbl').textContent = 'Best time';
+    $('resBestVal').textContent = lvBest ? formatTime(lvBest.time, true) : '—';
     const breakdown = $('resFoodTypes');
     breakdown.classList.remove('hidden');
     breakdown.innerHTML = '';
