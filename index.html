@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>GOAT UP!</title>
+<meta name="theme-color" content="#2c5a8c">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="app">
+    <canvas id="game" aria-label="GOAT UP! game view"></canvas>
+
+    <!-- ===== In-game HUD ===== -->
+    <div id="hud" class="hidden">
+      <div class="topbar">
+        <div class="pill alt">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 7l4 6 3-4 6 11z" fill="currentColor"/><path d="m9 7 1.8 3.2L9 9.6 7.6 10z" fill="#fff"/></svg>
+          <div><div><b id="altVal">0</b><small> m</small></div><span id="zoneName">Green Hills</span></div>
+        </div>
+        <div class="pill timer" id="timer" aria-label="Time">0:00.0</div>
+        <div class="pill score"><span>Score</span><b id="scoreVal">0</b></div>
+        <button class="iconbtn" id="pauseBtn" aria-label="Pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+        </button>
+      </div>
+      <div class="subbar">
+        <div class="rank"><canvas id="rankIcon" width="48" height="48"></canvas><span id="rankName">Bronze Goat</span></div>
+        <div class="hearts" id="hearts" aria-label="Hearts left"></div>
+        <div class="gems" aria-label="Diamonds this climb"><i></i><b id="gemVal">0</b></div>
+        <div id="combo" class="combo"></div>
+      </div>
+      <div class="hazard-tag hidden" id="hazardTag" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z"/></svg><span id="hazardText"></span><i id="hazardBar"></i></div>
+      <div class="hurt" id="hurtFlash"></div>
+      <div id="boosts" class="boosts"></div>
+      <div class="track" aria-hidden="true">
+        <div class="flagtop"><svg viewBox="0 0 24 24"><path d="M5 22V3" stroke="#3a281c" stroke-width="2.5"/><path d="M6 4h12l-3 4 3 4H6z" fill="#ffc531" stroke="#3a281c" stroke-width="1.5"/></svg></div>
+        <div class="rail"><div id="ticks"></div><div class="fill" id="trackFill"></div><div class="best" id="trackBest"></div><div class="you" id="trackYou"></div></div>
+      </div>
+      <div id="banner" class="banner"></div>
+      <div class="controls" id="controls">
+        <div class="dpad">
+          <button class="ctl" id="btnLeft" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg></button>
+          <button class="ctl" id="btnRight" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg></button>
+        </div>
+        <div class="actions">
+          <button class="ctl small" id="btnDown" aria-label="Drop down"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></button>
+          <button class="ctl jump" id="btnJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7" /></svg><span>Jump</span></button>
+        </div>
+      </div>
+      <p class="keyhint" id="keyhint"><kbd>←</kbd><kbd>→</kbd> move &nbsp; <kbd>Space</kbd> jump, again in the air to double jump &nbsp; <kbd>↓</kbd> drop &nbsp; <kbd>P</kbd> pause</p>
+    </div>
+    <div id="countdown" class="countdown" aria-live="assertive"></div>
+
+    <!-- ===== Main menu ===== -->
+    <section id="menu" class="screen">
+      <div class="logo">
+        <svg viewBox="0 0 400 230" role="img" aria-label="GOAT UP!">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#ffe08a"/></linearGradient>
+            <linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd447"/><stop offset="1" stop-color="#ff8a2a"/></linearGradient>
+          </defs>
+          <g transform="rotate(-4 200 115)">
+            <text x="200" y="108" text-anchor="middle" class="l1s">GOAT</text>
+            <text x="200" y="100" text-anchor="middle" class="l1">GOAT</text>
+            <text x="200" y="208" text-anchor="middle" class="l2s">UP!</text>
+            <text x="200" y="200" text-anchor="middle" class="l2">UP!</text>
+          </g>
+        </svg>
+      </div>
+      <p class="tag">Race to the summit</p>
+      <div class="menu-bottom">
+        <div class="challenge hidden" id="challengeBox">
+          <p id="challengeText"></p>
+          <button class="btn primary small" id="acceptBtn">Accept challenge</button>
+        </div>
+        <div class="levelpick">
+          <button class="arrow" id="lvPrev" aria-label="Previous level"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+          <div class="lvinfo"><canvas id="lvHorn" width="64" height="64"></canvas><div><b id="lvName">Level 1</b><span id="lvRank">Bronze Goat</span></div></div>
+          <button class="arrow" id="lvNext" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <button class="btn primary" id="playBtn">Play</button>
+        <div class="row">
+          <button class="btn ghost store-btn" id="storeBtn"><i></i>Store</button>
+          <button class="btn ghost" id="howBtn">How to play</button>
+          <button class="btn ghost" id="soundBtn" aria-pressed="true">Sound on</button>
+        </div>
+        <p class="scenario" id="scenarioLine"></p>
+        <div class="gembar"><i></i><div class="track2"><div id="gemFill"></div></div><span id="gemText"></span></div>
+        <p class="best" id="bestLine"></p>
+        <p class="stage-note">Collect diamonds to level up. Every climb is a new place, season and weather.</p>
+      </div>
+    </section>
+
+    <!-- ===== Store ===== -->
+    <section id="store" class="screen dim hidden">
+      <div class="panel store-panel">
+        <h2>Goat Store</h2>
+        <div class="store-top">
+          <canvas id="storePreview" width="240" height="200" aria-hidden="true"></canvas>
+          <div class="wallet">
+            <div class="spare"><i></i><b id="spareVal">0</b><span>spare</span></div>
+            <p id="walletNote"></p>
+          </div>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab on" id="tabSkins" role="tab" aria-selected="true">Skins</button>
+          <button class="tab" id="tabDecor" role="tab" aria-selected="false">Decorations</button>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+        <div class="buybar">
+          <button class="btn ghost dark hidden" id="buyBtn"></button>
+          <button class="btn primary" id="storeClose">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== How to play ===== -->
+    <section id="how" class="screen dim hidden">
+      <div class="panel scroll-panel">
+        <h2>How to play</h2>
+        <p class="lead">Climb from the valley to the summit flag. Survive black goats and wild mountain events. Collect diamonds to unlock harder levels and new horns.</p>
+        <h3>Controls</h3>
+        <ul class="controls-list">
+          <li><b>Move</b><span>Left and right buttons, or <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></span></li>
+          <li><b>Jump</b><span>Jump button, or <kbd>Space</kbd> / <kbd>↑</kbd>. Hold for a higher jump.</span></li>
+          <li><b>Double jump</b><span>Press jump again while in the air.</span></li>
+          <li><b>Drop down</b><span>Down button, or <kbd>↓</kbd>, to drop through a ledge.</span></li>
+          <li><b>Ledge grab</b><span>Just miss a ledge and your goat grabs it and climbs up.</span></li>
+        </ul>
+        <h3>Watch out</h3>
+        <ul class="controls-list">
+          <li><b>Black goats</b><span>Guard ledges at different heights. When one sees you, a red "!" appears and it charges or leaps. Jump over it, climb past it, or land on its head to stomp it (+50).</span></li>
+          <li><b>Diamonds</b><span>Blue gems hidden on narrow ledges and risky spots. Your diamonds decide your level and horn colour (30 for Silver, 80 for Gold, then 160, 280, 450). Reaching the summit adds 5. Once you reach a level you keep it. Diamonds above that line are spare: spend them in the Store on skins and decorations, or save them for the next level.</span></li>
+          <li><b>Places</b><span>Every climb is a random place (Alpine Valley, Red Canyon, Glacier Peaks, Jade Mountains), season and weather. Snow and rain make ledges slippery.</span></li>
+          <li><b>Ghost goat</b><span>Your fastest summit on each level is saved as a see-through ghost. Tap "Race your ghost" after a climb to race it on the same mountain.</span></li>
+          <li><b>Hearts</b><span>Headbutts and hazards cost a heart. Lose all 3 and the climb ends.</span></li>
+          <li><b>Mountain events</b><span>Rockfall, avalanche, crazy wind, fog, shaky ledges, a golden treasure rush and the Mountain Beast. A warning always comes first.</span></li>
+          <li><b>Cracked rock</b><span>Shakes, then crumbles. It comes back a few seconds later.</span></li>
+          <li><b>Moving rock</b><span>Slides side to side and carries you with it.</span></li>
+          <li><b>Base camps</b><span>Wide ledges with flags. A fall always stops at the last camp.</span></li>
+        </ul>
+        <h3>Food</h3>
+        <p class="lead">Eat food quickly one after another to build a combo and multiply points.</p>
+        <ul class="food-list" id="foodList"></ul>
+        <button class="btn primary" id="howClose">Got it</button>
+      </div>
+    </section>
+
+    <!-- ===== Pause ===== -->
+    <section id="pause" class="screen dim hidden">
+      <div class="panel small">
+        <h2>Paused</h2>
+        <button class="btn primary" id="resumeBtn">Resume</button>
+        <button class="btn ghost dark" id="restartBtn">Restart climb</button>
+        <button class="btn ghost dark" id="menuBtn">Main menu</button>
+      </div>
+    </section>
+
+    <!-- ===== Results ===== -->
+    <section id="results" class="screen dim hidden">
+      <div class="panel">
+        <p class="kicker" id="resKicker">Summit reached</p>
+        <h2 class="big" id="resTime">0:00.0</h2>
+        <p class="badge hidden" id="resBest"></p>
+        <div class="levelup hidden" id="resLevelUp"><canvas id="resHorn" width="96" height="96"></canvas><div><b>Level up!</b><span id="resLevelText"></span></div></div>
+        <div class="stats">
+          <div><span>Score</span><b id="resScore">0</b></div>
+          <div><span id="resBonusLbl">Summit bonus</span><b id="resBonus">0</b></div>
+          <div><span>Food eaten</span><b id="resFood">0</b></div>
+          <div><span>Best combo</span><b id="resCombo">0</b></div>
+          <div><span>Big falls</span><b id="resFalls">0</b></div>
+          <div><span>Stomps</span><b id="resSaves">0</b></div>
+        </div>
+        <div class="gembar light"><i></i><div class="track2"><div id="resGemFill"></div></div><span id="resGemText"></span></div>
+        <div class="foodtypes" id="resFoodTypes"></div>
+        <p class="prev" id="resPrev"></p>
+        <p class="prev hidden" id="resEagle"></p>
+        <button class="btn primary" id="againBtn">Climb again</button>
+        <div class="duo">
+          <button class="btn ghost dark hidden" id="raceBtn">Race your ghost</button>
+          <button class="btn ghost dark hidden" id="challengeBtn">Challenge a friend</button>
+        </div>
+        <input class="sharelink hidden" id="shareLink" readonly aria-label="Challenge link to copy">
+        <button class="btn ghost dark hidden" id="replayBtn">Replay this level</button>
+        <button class="btn ghost dark" id="resMenuBtn">Main menu</button>
+      </div>
+    </section>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

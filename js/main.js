@@ -1,0 +1,126 @@
+// ============================================================
+// GOAT UP! — starting point. Connects the buttons to the game.
+//
+// File map (all in /js):
+//   config.js     every tunable number: physics, food, zones, ranks
+//   rng.js        seeded random numbers and small maths helpers
+//   world.js      builds the mountain: platforms, food, camps, summit
+//   goat.js       goat movement rules (works for any player or rival)
+//   rivals.js     black goat guards: patrol, charge, leap, get stomped
+//   scenario.js   random place, season and weather for each climb
+//   events.js     mountain events: rockfall, avalanche, wind, fog, beast...
+//   goatArt.js    draws the goat
+//   scenery.js    draws sky, mountains, clouds, cliffs, platforms, food
+//   particles.js  dust, sparkles, confetti, floating text
+//   audio.js      sound effects made in code
+//   input.js      keyboard and touch buttons
+//   ghost.js      records your best climb and replays it as a ghost goat
+//   store.js      store items, prices and the spare-diamond rule
+//   storeUI.js    the store screen
+//   ui.js         menus, HUD and results screen
+//   game.js       the game loop, camera, scoring, screens
+// ============================================================
+import { UI } from './ui.js';
+import { Game } from './game.js';
+import { Sound } from './audio.js';
+import { Input } from './input.js';
+import { StoreUI } from './storeUI.js';
+import { ghostFor, encodeGhost, decodeGhost } from './ghost.js';
+import { buildScenario } from './scenario.js';
+import { formatTime } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+
+function boot() {
+  const ui = new UI();
+  const sound = new Sound();
+  const input = new Input();
+  const game = new Game($('game'), ui, sound, input);
+
+  // touch controls
+  input.bindButton($('btnLeft'), 'left');
+  input.bindButton($('btnRight'), 'right');
+  input.bindButton($('btnDown'), 'down');
+  input.bindButton($('btnJump'), 'jump');
+
+  // show touch buttons on touch screens, keyboard hints elsewhere
+  const app = $('app');
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  app.classList.toggle('touch', coarse || 'ontouchstart' in window);
+  window.addEventListener('touchstart', () => app.classList.add('touch'), { passive: true, once: true });
+
+  input.onAny = () => sound.unlock();
+  input.onPause = () => { if (game.mode === 'paused') game.resume(); else game.pause(); };
+
+  const click = (id, fn) => $(id).addEventListener('click', () => { sound.unlock(); sound.play('click'); fn(); });
+  click('playBtn', () => game.start());
+  const store = new StoreUI(game, sound);
+  click('storeBtn', () => store.open());
+  click('storeClose', () => { store.close(); ui.setBest(game.bestHere(), game.levelIndex, game.progress); ui.show('menu'); });
+  click('howBtn', () => ui.show('how'));
+  click('howClose', () => ui.show(game.mode === 'menu' ? 'menu' : null));
+  click('pauseBtn', () => game.pause());
+  click('resumeBtn', () => game.resume());
+  click('restartBtn', () => game.start());
+  click('menuBtn', () => game.toMenu());
+  click('againBtn', () => ($('againBtn').dataset.action === 'next' ? game.nextLevel() : game.start()));
+  click('replayBtn', () => game.start());
+  click('raceBtn', () => game.raceGhost());
+  click('lvPrev', () => game.changeLevel(-1));
+  click('lvNext', () => game.changeLevel(1));
+  click('resMenuBtn', () => game.toMenu());
+  const soundBtn = $('soundBtn');
+  const paintSound = () => { soundBtn.textContent = sound.on ? 'Sound on' : 'Sound off'; soundBtn.setAttribute('aria-pressed', String(sound.on)); };
+  paintSound();
+  soundBtn.addEventListener('click', () => { sound.unlock(); sound.toggle(); paintSound(); sound.play('click'); });
+
+  // pause automatically when the app goes to the background
+  document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); });
+  // stop long-press menus and double-tap zoom on the game area
+  app.addEventListener('contextmenu', (e) => e.preventDefault());
+  app.addEventListener('dblclick', (e) => e.preventDefault());
+
+  // ---- challenge a friend: share a link that carries your ghost and mountain ----
+  let challenge = null;
+  const showChallenge = () => {
+    $('challengeBox').classList.toggle('hidden', !challenge);
+    if (!challenge) return;
+    const sc = buildScenario(challenge.placeId, challenge.seasonId, challenge.weatherId);
+    const who = challenge.name || 'A friend';
+    $('challengeText').textContent = `${who} challenged you! Beat ${formatTime(challenge.time, true)} on ${sc.place} · ${sc.season} · ${sc.weather}`;
+  };
+  const readHash = async () => {
+    const m = location.hash.match(/[#&]c=([A-Za-z0-9_-]+)/);
+    challenge = m ? await decodeGhost(m[1]) : null;
+    showChallenge();
+  };
+  readHash();
+  window.addEventListener('hashchange', readHash);
+  click('acceptBtn', () => { if (challenge) game.start(challenge); });
+  click('challengeBtn', async () => {
+    const g = ghostFor(game.levelIndex);
+    if (!g) return;
+    const url = `${location.origin}${location.pathname}#c=${await encodeGhost(g)}`;
+    const text = `Can you beat my ${formatTime(g.time, true)} in GOAT UP!? Race my ghost goat:`;
+    const btn = $('challengeBtn');
+    try {
+      if (navigator.share && app.classList.contains('touch')) { await navigator.share({ title: 'GOAT UP! challenge', text, url }); return; }
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      btn.textContent = 'Link copied!';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;   // closed the share sheet
+      const box = $('shareLink'); box.value = url; box.classList.remove('hidden'); box.select();
+      btn.textContent = 'Copy the link below';
+    }
+  });
+
+  ui.show('menu');
+  window.__goat = game; // handy for testing in the browser console
+}
+
+// Wait for the fonts so canvas text uses them, but never wait long
+const fontsReady = document.fonts ? Promise.race([
+  Promise.all([document.fonts.load('24px "Lilita One"'), document.fonts.load('800 12px "Nunito"')]),
+  new Promise((r) => setTimeout(r, 1500)),
+]) : Promise.resolve();
+fontsReady.catch(() => {}).then(boot);
