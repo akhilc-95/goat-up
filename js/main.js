@@ -41,14 +41,13 @@ function boot() {
   const game = new Game($('game'), ui, sound, input);
 
   // touch controls
-  input.bindButton($('btnLeft'), 'left');
-  input.bindButton($('btnRight'), 'right');
+  input.bindDpad($('dpad'), $('btnLeft'), $('btnRight'));
   input.bindButton($('btnDown'), 'down');
   input.bindButton($('btnJump'), 'jump');
   input.bindTouchpad($('touchpad'), $('stick'), $('knob'));
-  // phone controls: 'swipe' (default, simple) or 'buttons' (classic)
-  let ctlMode = 'swipe';
-  try { ctlMode = localStorage.getItem('goatup.controls') || 'swipe'; } catch (e) { /* storage off */ }
+  // phone controls: 'buttons' (default, big visible buttons) or 'swipe'
+  let ctlMode = 'buttons';
+  try { ctlMode = localStorage.getItem('goatup.controls.v2') || 'buttons'; } catch (e) { /* storage off */ }
   const paintCtl = () => { $('app').classList.toggle('swipe', ctlMode === 'swipe'); $('ctlModeBtn').textContent = ctlMode === 'swipe' ? 'Controls: Swipe' : 'Controls: Buttons'; };
   paintCtl();
 
@@ -66,7 +65,19 @@ function boot() {
   const store = new StoreUI(game, sound);
   click('storeBtn', () => store.open());
   click('storeClose', () => { store.close(); ui.setBest(game.bestHere(), game.levelIndex, game.progress); ui.show('menu'); });
-  click('ctlModeBtn', () => { ctlMode = ctlMode === 'swipe' ? 'buttons' : 'swipe'; try { localStorage.setItem('goatup.controls', ctlMode); } catch (e) { /* storage off */ } paintCtl(); input.clearTouch(); });
+  click('ctlModeBtn', () => { ctlMode = ctlMode === 'swipe' ? 'buttons' : 'swipe'; try { localStorage.setItem('goatup.controls.v2', ctlMode); } catch (e) { /* storage off */ } paintCtl(); input.clearTouch(); });
+  // difficulty and speed pickers (main menu and pause menu)
+  const segs = document.querySelectorAll('.seg[data-setting]');
+  const paintSegs = () => segs.forEach((seg) => {
+    const cur = game.settings[seg.dataset.setting];
+    seg.querySelectorAll('button').forEach((b) => { const on = b.dataset.value === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  });
+  segs.forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    sound.unlock(); sound.play('click');
+    game.setSetting(seg.dataset.setting, b.dataset.value);
+    paintSegs();
+  })));
+  paintSegs();
   click('howBtn', () => ui.show('how'));
   click('howClose', () => ui.show(game.mode === 'menu' ? 'menu' : null));
   click('pauseBtn', () => game.pause());

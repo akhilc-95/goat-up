@@ -49,7 +49,7 @@
         <div class="stick hidden" id="stick"><div class="knob" id="knob"></div></div>
       </div>
       <div class="controls" id="controls">
-        <div class="dpad">
+        <div class="dpad" id="dpad">
           <button class="ctl" id="btnLeft" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg></button>
           <button class="ctl" id="btnRight" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg></button>
         </div>
@@ -88,6 +88,20 @@
           <button class="arrow" id="lvPrev" aria-label="Previous level"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
           <div class="lvinfo"><canvas id="lvHorn" width="64" height="64"></canvas><div><b id="lvName">Level 1</b><span id="lvRank">Bronze Goat</span></div></div>
           <button class="arrow" id="lvNext" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <div class="settings" id="settingsBox">
+          <div class="seg" role="radiogroup" aria-label="Difficulty" data-setting="difficulty">
+            <span class="seg-label">Difficulty</span>
+            <button role="radio" data-value="easy">Easy</button>
+            <button role="radio" data-value="normal">Normal</button>
+            <button role="radio" data-value="hard">Hard</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Game speed" data-setting="speed">
+            <span class="seg-label">Speed</span>
+            <button role="radio" data-value="slow">Slow</button>
+            <button role="radio" data-value="normal">Normal</button>
+            <button role="radio" data-value="fast">Fast</button>
+          </div>
         </div>
         <button class="btn primary" id="playBtn">Play</button>
         <button class="btn mp" id="mpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="9" r="3.2"/><path d="M2.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M11 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/></svg>Multiplayer</button>
@@ -159,7 +173,9 @@
         <p class="lead">Climb from the valley to the summit flag. Survive black goats and wild mountain events. Collect diamonds to unlock harder levels and new horns.</p>
         <h3>Controls</h3>
         <ul class="controls-list">
-          <li><b>On a phone</b><span>Left side: slide your thumb left or right to move, slide down to drop. Right side: tap to jump, tap again in the air to double jump. Prefer buttons? Switch in the pause menu.</span></li>
+          <li><b>On a phone</b><span>Big buttons: left and right arrows to move (slide your thumb between them to turn), Jump on the right, down arrow to drop. Prefer swiping? Switch in the pause menu.</span></li>
+          <li><b>Difficulty</b><span>Easy gives you 5 hearts, half the black goats, slower black goats and fewer mountain events. Hard gives you 2 hearts and fiercer goats. Pick it on the main menu.</span></li>
+          <li><b>Speed</b><span>Slow, Normal or Fast. Slow plays the whole game in slow motion, so it is easier to aim your jumps. Change it on the main menu or in the pause menu.</span></li>
           <li><b>Move</b><span>Left and right buttons, or <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></span></li>
           <li><b>Jump</b><span>Jump button, or <kbd>Space</kbd> / <kbd>↑</kbd>. Hold for a higher jump.</span></li>
           <li><b>Double jump</b><span>Press jump again while in the air.</span></li>
@@ -191,7 +207,13 @@
         <h2>Paused</h2>
         <button class="btn primary" id="resumeBtn">Resume</button>
         <button class="btn ghost dark" id="restartBtn">Restart climb</button>
-        <button class="btn ghost dark" id="ctlModeBtn">Controls: Swipe</button>
+        <div class="seg light" role="radiogroup" aria-label="Game speed" data-setting="speed">
+          <span class="seg-label">Speed</span>
+          <button role="radio" data-value="slow">Slow</button>
+          <button role="radio" data-value="normal">Normal</button>
+          <button role="radio" data-value="fast">Fast</button>
+        </div>
+        <button class="btn ghost dark" id="ctlModeBtn">Controls: Buttons</button>
         <button class="btn ghost dark" id="menuBtn">Main menu</button>
       </div>
     </section>
@@ -207,7 +229,7 @@
           <div><span>Score</span><b id="resScore">0</b></div>
           <div><span id="resBestLbl">Best time</span><b id="resBestVal">—</b></div>
         </div>
-        <div class="gembar light"><i></i><div class="track2"><div id="resGemFill"></div></div><span id="resGemText"></span></div>
+        <div class="gembar light" hidden><i></i><div class="track2"><div id="resGemFill"></div></div><span id="resGemText"></span></div>
         <ol class="mprank hidden" id="mpRank"></ol>
         <div hidden>
           <span id="resBonusLbl"></span><b id="resBonus"></b><b id="resFood"></b><b id="resCombo"></b><b id="resFalls"></b><b id="resSaves"></b>

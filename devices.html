@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goat Up device check</title>
+<meta name="claude:search" content="A test sheet that shows the Goat Up climbing game at many phone, tablet and desktop screen sizes side by side, on the menu, pause, finish and game-over screens.">
+<style>
+body{margin:0;background:#222;color:#fff;font:14px/1.3 system-ui,sans-serif;padding:12px}
+h2{margin:18px 0 8px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0}
+figcaption{margin-bottom:4px;font-weight:700}
+iframe{border:0;background:#000;display:block}
+</style></head><body>
+<p>Pick a screen: <a href="#menu">menu</a> · <a href="#play">playing</a> · <a href="#pause">pause</a> · <a href="#win">finish</a> · <a href="#lose">game over</a> · <a href="#how">how to play</a></p>
+<div id="out"></div>
+<script>
+{
+const devices = [
+  ['320 x 568 (iPhone SE 1st)', 320, 568], ['375 x 667 (iPhone 6/7/8/SE)', 375, 667], ['390 x 844 (iPhone 14)', 390, 844],
+  ['412 x 915 (Android)', 412, 915], ['667 x 375 (iPhone 6 sideways)', 667, 375], ['768 x 1024 (iPad)', 768, 1024], ['1280 x 800 (laptop)', 1280, 800],
+];
+const states = ['menu', 'play', 'pause', 'win', 'lose', 'how'];
+function drive(w, state, touch) {
+  const g = w.__goat, ui = g.ui, app = w.document.getElementById('app');
+  if (touch) app.classList.add('touch');
+  const fake = (win) => ({ outcome: win ? 'summit' : 'caught', by: 'butt', levelIndex: 0, ghostRace: null, time: 143.2, height: 1840, dodges: 2,
+    levelUp: win ? 'silver' : null, diamonds: 6, score: 4820, food: 22, bestCombo: 4, bigFalls: 1, bonus: 900, newBestTime: win, newBestScore: win,
+    prevBest: null, foodByType: {}, hits: 2, eagleSharper: win });
+  if (state === 'play' || state === 'pause') { g.start(); g.mode = 'play'; if (state === 'pause') g.pause(); }
+  if (state === 'win' || state === 'lose') { g.start(); g.mode = 'finished'; ui.results(fake(state === 'win'), g.progress); ui.show('results'); }
+  if (state === 'how') ui.show('how');
+}
+function render() {
+  const state = states.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'menu';
+  const out = document.getElementById('out');
+  out.innerHTML = `<h2>${state}</h2><div class="row">` + devices.map(([n, w, h], i) => `<figure><figcaption>${n}</figcaption><iframe id="f${i}" width="${w}" height="${h}" src="index.html"></iframe></figure>`).join('') + '</div>';
+  devices.forEach(([n, w], i) => {
+    const f = document.getElementById('f' + i);
+    f.addEventListener('load', () => { const t = setInterval(() => { if (f.contentWindow.__goat) { clearInterval(t); try { drive(f.contentWindow, state, w < 800); } catch (e) { f.insertAdjacentHTML('beforebegin', '<b style="color:#f66">' + e.message + '</b>'); } } }, 100); });
+  });
+}
+addEventListener('hashchange', render);
+render();
+}
+</script></body></html>
