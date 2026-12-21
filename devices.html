@@ -52,7 +52,7 @@ function measure(w) {
 function render() {
   const state = states.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'menu';
   const out = document.getElementById('out');
-  out.innerHTML = `<h2>${state}</h2><div class="row">` + devices.map(([n, w, h], i) => `<figure><figcaption>${n}</figcaption><iframe id="f${i}" width="${w}" height="${h}" src="index.html"></iframe></figure>`).join('') + '</div>';
+  out.innerHTML = `<h2>${state}</h2><div class="row">` + devices.map(([n, w, h], i) => `<figure><figcaption>${n}</figcaption><iframe id="f${i}" width="${w}" height="${h}" src="index.html?t=${Date.now()}"></iframe></figure>`).join('') + '</div>';
   devices.forEach(([n, w], i) => {
     const f = document.getElementById('f' + i);
     f.addEventListener('load', () => { const t = setInterval(() => { if (f.contentWindow.__goat) { clearInterval(t); try { drive(f.contentWindow, state, w < 800); } catch (e) { f.insertAdjacentHTML('beforebegin', '<b style="color:#f66">' + e.message + '</b>'); } setTimeout(() => { f.previousElementSibling.textContent = devices[i][0] + ': ' + measure(f.contentWindow); }, 1800); } }, 100); });
