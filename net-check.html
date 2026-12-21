@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goat Up connection check</title>
+<style>
+body{margin:0;background:#173052;color:#fff;font:16px/1.5 system-ui,sans-serif;padding:20px;max-width:560px}
+h1{font-size:24px;margin:0 0 8px}
+li{margin:6px 0}.ok{color:#8f8}.bad{color:#f88}.wait{color:#ccc}
+</style></head><body>
+<h1>Goat Up connection check</h1>
+<p>Open this page on the phone that can't join a race. It checks whether this network allows multiplayer.</p>
+<ol id="out"></ol>
+<p id="sum"></p>
+<script src="js/vendor/peerjs.min.js"></script>
+<script type="module">
+const out = document.getElementById('out');
+const row = (t) => { const li = document.createElement('li'); li.className = 'wait'; li.textContent = t + ' …'; out.append(li); return (ok, d = '') => { li.className = ok ? 'ok' : 'bad'; li.textContent = `${ok ? '✓' : '✗'} ${t}${d ? ': ' + d : ''}`; return ok; }; };
+const RELAY_HOST = 'staticauth.openrelay.metered.ca';
+async function relay() {
+  const username = String(Math.floor(Date.now() / 1000) + 3600), enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode('openrelayprojectsecret'), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const credential = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(username)))));
+  return { urls: [`turn:${RELAY_HOST}:80`, `turn:${RELAY_HOST}:80?transport=tcp`, `turn:${RELAY_HOST}:443`, `turns:${RELAY_HOST}:443?transport=tcp`], username, credential };
+}
+function gather(config, ms = 8000) {
+  return new Promise((res) => {
+    const pc = new RTCPeerConnection(config), types = new Set();
+    pc.createDataChannel('x');
+    pc.onicecandidate = (e) => { if (e.candidate) { const m = / typ (\w+)/.exec(e.candidate.candidate); if (m) types.add(m[1]); } else { pc.close(); res(types); } };
+    pc.createOffer().then((o) => pc.setLocalDescription(o));
+    setTimeout(() => { try { pc.close(); } catch (e) { /* closed */ } res(types); }, ms);
+  });
+}
+async function loop(config) {
+  const a = new RTCPeerConnection(config), b = new RTCPeerConnection(config);
+  a.onicecandidate = (e) => e.candidate && b.addIceCandidate(e.candidate);
+  b.onicecandidate = (e) => e.candidate && a.addIceCandidate(e.candidate);
+  const ch = a.createDataChannel('t');
+  const got = new Promise((res) => { b.ondatachannel = (e) => { e.channel.onmessage = (m) => res(m.data); }; setTimeout(() => res(null), 12000); });
+  ch.onopen = () => ch.send('hello');
+  const o = await a.createOffer(); await a.setLocalDescription(o); await b.setRemoteDescription(o);
+  const an = await b.createAnswer(); await b.setLocalDescription(an); await a.setRemoteDescription(an);
+  const r = await got; a.close(); b.close(); return r === 'hello';
+}
+(async () => {
+  const results = [];
+  results.push(row('Internet and the matchmaking server')(await new Promise((res) => {
+    if (!window.Peer) return res(false);
+    const p = new window.Peer({ debug: 0 }); const t = setTimeout(() => { p.destroy(); res(false); }, 10000);
+    p.on('open', () => { clearTimeout(t); p.destroy(); res(true); }); p.on('error', () => { clearTimeout(t); p.destroy(); res(false); });
+  })));
+  results.push(row('Game connections (WebRTC) allowed in this browser')(typeof RTCPeerConnection === 'function' && await loop({ iceServers: [] }).catch(() => false)));
+  const stun = await gather({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  results.push(row('Direct path finder (STUN)')(stun.has('srflx'), stun.has('srflx') ? 'found your public address' : 'blocked on this network'));
+  const r = await relay();
+  const relayTypes = await gather({ iceServers: [r], iceTransportPolicy: 'relay' }, 10000);
+  results.push(row('Relay server (works on mobile data)')(relayTypes.has('relay'), relayTypes.has('relay') ? 'reachable' : 'not reachable from this network'));
+  results.push(row('Full connection through the relay')(await loop({ iceServers: [r], iceTransportPolicy: 'relay' }).catch(() => false)));
+  const [server, webrtc, , relayOk, relayFull] = results;
+  document.getElementById('sum').textContent = !server ? 'This network blocks the matchmaking server, so multiplayer cannot start here. Try Wi-Fi or another network.'
+    : !webrtc ? 'This browser blocks game connections. Try Chrome or Safari, not an app\'s built-in browser.'
+    : relayOk && relayFull ? 'Multiplayer should work on this network.'
+    : results[2] ? 'Multiplayer should work with most friends, but the relay is blocked here, so friends on mobile data may not reach you.'
+    : 'This network blocks the ways games connect. Try another network.';
+  document.title = 'Goat Up connection check: ' + results.map((x) => (x ? 'ok' : 'x')).join(' ');
+})();
+</script></body></html>
