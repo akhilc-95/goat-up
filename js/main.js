@@ -109,6 +109,12 @@ function boot() {
   paintSound();
   soundBtn.addEventListener('click', () => { sound.unlock(); sound.toggle(); paintSound(); sound.play('click'); });
 
+  // phones held sideways: the game needs an upright screen, so pause and ask to turn it
+  const sideways = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+  const onTurn = () => { if (sideways.matches) game.pause(); };
+  if (sideways.addEventListener) sideways.addEventListener('change', onTurn); else if (sideways.addListener) sideways.addListener(onTurn);
+  onTurn();
+
   // pause automatically when the app goes to the background
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); });
   // stop long-press menus and double-tap zoom on the game area

@@ -33,6 +33,8 @@ function drive(w, state, touch) {
 // does everything on the visible screen fit inside the phone? (no scrolling, nothing cut off)
 function measure(w) {
   const d = w.document, H = w.innerHeight, W = w.innerWidth, bad = [];
+  const rot = d.getElementById('rotateHint');
+  if (rot && w.getComputedStyle(rot).display !== 'none') return 'shows "Turn your phone upright"';
   const scr = [...d.querySelectorAll('.screen')].find((e) => !e.classList.contains('hidden'));
   if (scr) {
     const panel = scr.querySelector('.panel') || scr.querySelector('.menu-bottom');
