@@ -23,11 +23,39 @@ const SEND_EVERY = 1 / 15;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const PLAYER_COLORS = ['#e2463a', '#2f8fe0', '#f2b822', '#8a5cf0'];
 
-function peerOptions() {
+// Phones on mobile data (and many home and office routers) often cannot
+// connect straight to each other. STUN finds a direct path when one exists;
+// TURN relays the game data when it does not, so friends on 4G/5G can still join.
+// The relay below is the free Open Relay project (metered.ca), which uses
+// time-limited passwords made from its public shared secret.
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }];
+const RELAY_HOST = 'staticauth.openrelay.metered.ca';
+const RELAY_SECRET = 'openrelayprojectsecret';
+
+async function relayServers() {
+  try {
+    if (!(window.crypto && crypto.subtle)) return [];
+    const username = String(Math.floor(Date.now() / 1000) + 24 * 3600);   // valid for one day
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(RELAY_SECRET), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(username)));
+    const credential = btoa(String.fromCharCode(...sig));
+    return [{
+      urls: [`turn:${RELAY_HOST}:80`, `turn:${RELAY_HOST}:80?transport=tcp`, `turn:${RELAY_HOST}:443`, `turns:${RELAY_HOST}:443?transport=tcp`],
+      username, credential,
+    }];
+  } catch (e) { return []; }
+}
+
+async function peerOptions() {
+  const q = new URLSearchParams(location.search);
+  const config = { iceServers: [...STUN, ...(await relayServers())] };
+  // testing: ?relay=1 forces every connection through the relay, like two phones on mobile data
+  if (q.get('relay') === '1') config.iceTransportPolicy = 'relay';
+  const opts = { debug: 0, config };
   // tests can point at a local signalling server: ?peer=localhost:9000
-  const q = new URLSearchParams(location.search).get('peer');
-  const opts = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
-  if (q) { const [host, port] = q.split(':'); Object.assign(opts, { host, port: +port || 9000, path: '/', secure: false }); }
+  const local = q.get('peer');
+  if (local) { const [host, port] = local.split(':'); Object.assign(opts, { host, port: +port || 9000, path: '/', secure: false }); }
   return opts;
 }
 
@@ -65,10 +93,11 @@ export class Net {
   get id() { return this.peer && this.peer.id; }
 
   // ---------- opening a connection to the matchmaking server ----------
-  openPeer(id) {
+  async openPeer(id) {
+    const opts = await peerOptions();
     return new Promise((resolve, reject) => {
       if (!window.Peer) { reject(new Error('offline')); return; }
-      const p = id ? new window.Peer(id, peerOptions()) : new window.Peer(peerOptions());
+      const p = id ? new window.Peer(id, opts) : new window.Peer(opts);
       const fail = (e) => { cleanup(); try { p.destroy(); } catch (x) { /* already closed */ } reject(e); };
       const ok = () => { cleanup(); resolve(p); };
       const timer = setTimeout(() => fail(new Error('timeout')), 9000);
@@ -162,10 +191,15 @@ export class Net {
 
   // ---------- joining ----------
   async joinRoom(code) {
-    return this.connectTo(PREFIX + `room-${cleanCode(code)}`, cleanCode(code));
+    const id = PREFIX + `room-${cleanCode(code)}`;
+    // a slow phone network can need more than one try, so try twice before giving up
+    try { return await this.connectTo(id, cleanCode(code), 20000); } catch (e) {
+      if (e.message !== 'timeout' && e.message !== 'failed') throw e;
+      return this.connectTo(id, cleanCode(code), 20000);
+    }
   }
 
-  async connectTo(hostId, code) {
+  async connectTo(hostId, code, wait = 8000) {
     if (!this.peer) this.peer = await this.openPeer();
     return new Promise((resolve, reject) => {
       let done = false;
@@ -173,7 +207,7 @@ export class Net {
       const onErr = (e) => { if (e && e.type === 'peer-unavailable') finish(new Error('no-room')); };
       this.peer.on('error', onErr);
       const c = this.peer.connect(hostId, { reliable: true });
-      const timer = setTimeout(() => { try { c.close(); } catch (e) { /* closed */ } finish(new Error('timeout')); }, 8000);
+      const timer = setTimeout(() => { try { c.close(); } catch (e) { /* closed */ } finish(new Error('timeout')); }, wait);
       c.on('open', () => { c.send({ t: 'hello', me: this.me }); });
       c.on('data', (m) => {
         if (!m || typeof m !== 'object') return;
@@ -188,6 +222,11 @@ export class Net {
       });
       c.on('error', () => finish(new Error('failed')));
     });
+  }
+
+  // phones pause web pages in the background; when the game comes back, reconnect the room
+  wake() {
+    if (this.peer && !this.peer.destroyed && this.peer.disconnected) { try { this.peer.reconnect(); } catch (e) { /* closed */ } }
   }
 
   clientData(m) {

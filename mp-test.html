@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goat Up multiplayer check</title>
+<style>
+body{margin:0;background:#222;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+iframe{border:0;width:320px;height:568px;background:#000}
+#log{flex:1;min-width:320px;white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:#111;padding:10px;border-radius:8px}
+.ok{color:#7f7}.bad{color:#f77}
+</style></head><body>
+<p>Two copies of the game (a host and a friend) play against each other here. Tests run one after another; results appear on the right.</p>
+<div class="row"><iframe id="a" title="Host"></iframe><iframe id="b" title="Friend"></iframe><div id="log"></div></div>
+<script>
+{
+const A = document.getElementById('a'), B = document.getElementById('b'), log = document.getElementById('log');
+const say = (t, cls) => { const s = document.createElement('div'); if (cls) s.className = cls; s.textContent = t; log.append(s); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { try { const v = fn(); if (v) return v; } catch (e) { /* not ready */ } await sleep(200); } return null; };
+const load = (f, q, hash = '') => new Promise((res) => { f.onload = async () => { await until(() => f.contentWindow.__mp, 8000); res(f.contentWindow); }; f.src = `index.html?t=${Date.now()}${q}${hash}`; });
+const status = (w) => w.document.getElementById('mpStatus').textContent;
+const players = (w) => (w.__mp.net ? w.__mp.net.players.length : 0);
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; say(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' (' + detail + ')' : ''}`, ok ? 'ok' : 'bad'); };
+
+async function roomTest(label, q, useLink) {
+  say(`\n— ${label} —`);
+  const ha = await load(A, q); const t0 = Date.now();
+  ha.__mp.open(); ha.__mp.create();
+  const code = await until(() => ha.__mp.net && ha.__mp.net.isHost && ha.__mp.net.code, 15000);
+  check('host creates a room', !!code, code ? `code ${code}, ${Date.now() - t0} ms` : status(ha));
+  if (!code) return;
+  const t1 = Date.now();
+  const hb = await load(B, q, useLink ? `#room=${code}` : '');
+  if (!useLink) { hb.__mp.open(); hb.__mp.join(code); }
+  const joined = await until(() => players(ha) === 2 && players(hb) === 2, 45000);
+  check(useLink ? 'friend joins from the invite link' : 'friend joins with the code', !!joined, joined ? `${Date.now() - t1} ms` : 'friend sees: ' + status(hb));
+  if (!joined) { ha.__mp.leave(); hb.__mp && hb.__mp.leave(); return; }
+  ha.__mp.startRace();
+  const raced = await until(() => hb.__goat.net && ['countdown', 'play'].includes(hb.__goat.mode), 8000);
+  check('race starts for both', !!raced);
+  const moving = await until(() => hb.__goat.net.states.size > 0 && ha.__goat.net.states.size > 0, 12000);
+  check('each sees the other goat moving', !!moving);
+  ha.__goat.toMenu(); hb.__goat.toMenu(); ha.__mp.leave(); hb.__mp.leave();
+}
+
+async function wrongCode() {
+  say('\n— Wrong code —');
+  const hb = await load(B, '');
+  hb.__mp.open(); hb.__mp.join('ZZZZZ');
+  const msg = await until(() => !hb.__mp.net && status(hb).length > 12 && !status(hb).startsWith('Joining') && status(hb), 45000);
+  check('a wrong code shows a clear message', !!msg && /No room/.test(msg), msg || 'no message');
+}
+
+async function quick() {
+  say('\n— Quick match —');
+  const ha = await load(A, ''), hb = await load(B, '');
+  ha.__mp.open(); ha.__mp.quick();
+  const hosting = await until(() => ha.__mp.net && ha.__mp.net.isHost, 60000);
+  check('first player opens a public race', !!hosting, hosting ? '' : status(ha));
+  if (!hosting) return;
+  hb.__mp.open(); hb.__mp.quick();
+  const joined = await until(() => players(ha) === 2 && players(hb) === 2, 60000);
+  check('second player finds it with Quick match', !!joined, joined ? '' : status(hb));
+  ha.__mp.leave(); hb.__mp.leave();
+}
+
+(async () => {
+  await roomTest('Room code, normal connection', '', false);
+  await roomTest('Invite link, normal connection', '', true);
+  await roomTest('Room code through the relay only (like two phones on mobile data)', '&relay=1', false);
+  await wrongCode();
+  await quick();
+  say(`\nDone: ${pass} passed, ${fail} failed.`, fail ? 'bad' : 'ok');
+  document.title = `Goat Up multiplayer check: ${pass} passed, ${fail} failed`;
+})();
+}
+</script></body></html>
