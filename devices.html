@@ -21,6 +21,8 @@ const devices = [
 const states = ['menu', 'play', 'pause', 'win', 'lose', 'how'];
 function drive(w, state, touch) {
   const g = w.__goat, ui = g.ui, app = w.document.getElementById('app');
+  // always test the newest styles, not a copy the browser kept from before
+  const fresh = w.document.createElement('link'); fresh.rel = 'stylesheet'; fresh.href = 'css/style.css?t=' + Date.now(); w.document.head.append(fresh);
   if (touch) app.classList.add('touch');
   w.document.getElementById('mpBtn').classList.remove('hidden');   // shown on the real page, hidden only inside frames
   const fake = (win) => ({ outcome: win ? 'summit' : 'caught', by: 'butt', levelIndex: 0, ghostRace: null, time: 143.2, height: 1840, dodges: 2,
@@ -53,7 +55,7 @@ function render() {
   out.innerHTML = `<h2>${state}</h2><div class="row">` + devices.map(([n, w, h], i) => `<figure><figcaption>${n}</figcaption><iframe id="f${i}" width="${w}" height="${h}" src="index.html"></iframe></figure>`).join('') + '</div>';
   devices.forEach(([n, w], i) => {
     const f = document.getElementById('f' + i);
-    f.addEventListener('load', () => { const t = setInterval(() => { if (f.contentWindow.__goat) { clearInterval(t); try { drive(f.contentWindow, state, w < 800); } catch (e) { f.insertAdjacentHTML('beforebegin', '<b style="color:#f66">' + e.message + '</b>'); } setTimeout(() => { f.previousElementSibling.textContent = devices[i][0] + ': ' + measure(f.contentWindow); }, 1200); } }, 100); });
+    f.addEventListener('load', () => { const t = setInterval(() => { if (f.contentWindow.__goat) { clearInterval(t); try { drive(f.contentWindow, state, w < 800); } catch (e) { f.insertAdjacentHTML('beforebegin', '<b style="color:#f66">' + e.message + '</b>'); } setTimeout(() => { f.previousElementSibling.textContent = devices[i][0] + ': ' + measure(f.contentWindow); }, 1800); } }, 100); });
   });
 }
 addEventListener('hashchange', render);
