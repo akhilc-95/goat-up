@@ -29,13 +29,28 @@ function drive(w, state, touch) {
   if (state === 'win' || state === 'lose') { g.start(); g.mode = 'finished'; ui.results(fake(state === 'win'), g.progress); ui.show('results'); }
   if (state === 'how') ui.show('how');
 }
+// does everything on the visible screen fit inside the phone? (no scrolling, nothing cut off)
+function measure(w) {
+  const d = w.document, H = w.innerHeight, W = w.innerWidth, bad = [];
+  const scr = [...d.querySelectorAll('.screen')].find((e) => !e.classList.contains('hidden'));
+  if (scr) {
+    const panel = scr.querySelector('.panel') || scr.querySelector('.menu-bottom');
+    if (panel && panel.scrollHeight > panel.clientHeight + 1) bad.push('panel scrolls ' + (panel.scrollHeight - panel.clientHeight) + 'px');
+    scr.querySelectorAll('button,.seg,.levelpick').forEach((b) => { if (!b.offsetParent) return; const r = b.getBoundingClientRect(); if (r.bottom > H + 1 || r.top < -1 || r.right > W + 1 || r.left < -1) bad.push('cut: ' + (b.textContent.trim().slice(0, 14) || b.className)); });
+  } else {
+    d.querySelectorAll('.controls .ctl').forEach((b) => { if (!b.offsetParent) return; const r = b.getBoundingClientRect(); if (r.bottom > H + 1 || r.right > W + 1 || r.left < -1) bad.push('button cut: ' + b.id); });
+    const ctl = [...d.querySelectorAll('.controls .ctl')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect());
+    for (let a = 0; a < ctl.length; a++) for (let b = a + 1; b < ctl.length; b++) { const p = ctl[a], q = ctl[b]; if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) bad.push('buttons overlap'); }
+  }
+  return bad.length ? 'PROBLEM: ' + [...new Set(bad)].join(', ') : 'fits OK';
+}
 function render() {
   const state = states.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'menu';
   const out = document.getElementById('out');
   out.innerHTML = `<h2>${state}</h2><div class="row">` + devices.map(([n, w, h], i) => `<figure><figcaption>${n}</figcaption><iframe id="f${i}" width="${w}" height="${h}" src="index.html"></iframe></figure>`).join('') + '</div>';
   devices.forEach(([n, w], i) => {
     const f = document.getElementById('f' + i);
-    f.addEventListener('load', () => { const t = setInterval(() => { if (f.contentWindow.__goat) { clearInterval(t); try { drive(f.contentWindow, state, w < 800); } catch (e) { f.insertAdjacentHTML('beforebegin', '<b style="color:#f66">' + e.message + '</b>'); } } }, 100); });
+    f.addEventListener('load', () => { const t = setInterval(() => { if (f.contentWindow.__goat) { clearInterval(t); try { drive(f.contentWindow, state, w < 800); } catch (e) { f.insertAdjacentHTML('beforebegin', '<b style="color:#f66">' + e.message + '</b>'); } setTimeout(() => { f.previousElementSibling.textContent = devices[i][0] + ': ' + measure(f.contentWindow); }, 1200); } }, 100); });
   });
 }
 addEventListener('hashchange', render);
