@@ -78,6 +78,8 @@ function boot() {
     paintSegs();
   })));
   paintSegs();
+  click('settingsBtn', () => ui.show('settings'));
+  click('settingsClose', () => ui.show('menu'));
   click('howBtn', () => ui.show('how'));
   click('howClose', () => ui.show(game.mode === 'menu' ? 'menu' : null));
   click('pauseBtn', () => game.pause());

@@ -369,3 +369,8 @@ kbd{display:inline-block;min-width:1.7em;padding:0 .35em;border-radius:6px;backg
   .rotate b{font:26px/1.1 var(--display);text-shadow:0 2px 0 rgba(58,35,22,.8)}
   @keyframes turn{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
 }
+
+/* settings button on the main menu */
+.settings-btn{display:flex;align-items:center;justify-content:center;gap:5px}
+.settings-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#settings .panel{gap:12px}

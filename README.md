@@ -8,8 +8,8 @@ Controls: left/right to move, Space or the Jump button to jump (again in the air
 
 ## Version 2 (December 2026)
 
-- Difficulty: Easy, Normal or Hard on the main menu. Easy gives 5 hearts, half the black goats, slower black goats and fewer mountain events.
-- Speed: Slow, Normal or Fast on the main menu and the pause menu. Normal is a little slower than version 1; Fast is the version 1 speed. Live multiplayer races always use Normal speed and difficulty, so they stay fair.
+- Difficulty: Easy, Normal or Hard in Settings (gear button on the main menu). Easy gives 5 hearts, half the black goats, slower black goats and fewer mountain events.
+- Speed: Slow, Normal or Fast in Settings and the pause menu. Normal is a little slower than version 1; Fast is the version 1 speed. Live multiplayer races always use Normal speed and difficulty, so they stay fair.
 - Phone controls: big buttons by default, and you can slide between left and right.
 - Menus and popups fit small phones (320 x 568 and up), and the finish popup is shorter.
 - `devices.html` shows the game at many screen sizes at once, for testing.

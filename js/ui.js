@@ -18,7 +18,7 @@ export class UI {
       hearts: $('hearts'), hazardTag: $('hazardTag'), hazardText: $('hazardText'), hazardBar: $('hazardBar'), hurt: $('hurtFlash'),
     };
     this.last = {};
-    this.screens = ['menu', 'how', 'pause', 'results', 'store', 'multi'];
+    this.screens = ['menu', 'how', 'pause', 'results', 'store', 'multi', 'settings'];
     this.buildLegend();
     this.buildTrack();
   }

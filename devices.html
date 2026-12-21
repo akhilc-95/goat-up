@@ -10,7 +10,7 @@ figure{margin:0}
 figcaption{margin-bottom:4px;font-weight:700}
 iframe{border:0;background:#000;display:block}
 </style></head><body>
-<p>Pick a screen: <a href="#menu">menu</a> · <a href="#play">playing</a> · <a href="#pause">pause</a> · <a href="#win">finish</a> · <a href="#lose">game over</a> · <a href="#how">how to play</a></p>
+<p>Pick a screen: <a href="#menu">menu</a> · <a href="#settings">settings</a> · <a href="#play">playing</a> · <a href="#pause">pause</a> · <a href="#win">finish</a> · <a href="#lose">game over</a> · <a href="#how">how to play</a></p>
 <div id="out"></div>
 <script>
 {
@@ -18,7 +18,7 @@ const devices = [
   ['320 x 568 (iPhone SE 1st)', 320, 568], ['375 x 667 (iPhone 6/7/8/SE)', 375, 667], ['390 x 844 (iPhone 14)', 390, 844],
   ['412 x 915 (Android)', 412, 915], ['667 x 375 (iPhone 6 sideways)', 667, 375], ['768 x 1024 (iPad)', 768, 1024], ['1280 x 800 (laptop)', 1280, 800],
 ];
-const states = ['menu', 'play', 'pause', 'win', 'lose', 'how'];
+const states = ['menu', 'settings', 'play', 'pause', 'win', 'lose', 'how'];
 function drive(w, state, touch) {
   const g = w.__goat, ui = g.ui, app = w.document.getElementById('app');
   // always test the newest styles, not a copy the browser kept from before
@@ -31,6 +31,7 @@ function drive(w, state, touch) {
   if (state === 'play' || state === 'pause') { g.start(); g.mode = 'play'; if (state === 'pause') g.pause(); }
   if (state === 'win' || state === 'lose') { g.start(); g.mode = 'finished'; ui.results(fake(state === 'win'), g.progress); ui.show('results'); }
   if (state === 'how') ui.show('how');
+  if (state === 'settings') ui.show('settings');
 }
 // does everything on the visible screen fit inside the phone? (no scrolling, nothing cut off)
 function measure(w) {
