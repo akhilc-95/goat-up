@@ -28,6 +28,7 @@ async function roomTest(label, q, useLink) {
   ha.__mp.open(); ha.__mp.create();
   const code = await until(() => ha.__mp.net && ha.__mp.net.isHost && ha.__mp.net.code, 15000);
   check('host creates a room', !!code, code ? `code ${code}, ${Date.now() - t0} ms` : status(ha));
+  if (code) { const cfg = ha.__mp.net.peer.options.config || {}; const relay = (cfg.iceServers || []).some((s) => [].concat(s.urls).some((u) => /^turns?:/.test(u))); say(`      relay server ${relay ? 'ready' : 'MISSING'}${cfg.iceTransportPolicy === 'relay' ? ', relay only' : ''}`); }
   if (!code) return;
   const t1 = Date.now();
   const hb = await load(B, q, useLink ? `#room=${code}` : '');
