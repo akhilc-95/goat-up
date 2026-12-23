@@ -94,7 +94,9 @@ export class Scenery {
     const blobs = [];
     for (let i = 0; i < 9; i++) blobs.push([R.range(w * 0.18, w * 0.82), R.range(h * 0.42, h * 0.7), R.range(h * 0.2, h * 0.36)]);
     blobs.push([w * 0.5, h * 0.4, h * 0.34]);
-    // shadow side
+    // soft ink outline, then the shadow side
+    g.fillStyle = 'rgba(110,125,165,0.55)';
+    for (const [x, y, r] of blobs) { g.beginPath(); g.arc(x, y + 1, r * 0.94 + 2.6, 0, TAU); g.fill(); }
     g.fillStyle = 'rgba(160,170,200,0.55)';
     for (const [x, y, r] of blobs) { g.beginPath(); g.arc(x, y + 5, r, 0, TAU); g.fill(); }
     const grad = g.createLinearGradient(0, 0, 0, h);
@@ -215,6 +217,14 @@ export class Scenery {
         }
       }
       ctx.restore();
+      // storybook ink line along the ridge top
+      ctx.save();
+      ctx.strokeStyle = mixColor(col, '#1c2440', r.col === 'far' ? 0.35 : 0.55);
+      ctx.globalAlpha = r.col === 'far' ? 0.55 : 0.8;
+      ctx.lineWidth = r.col === 'far' ? 2 : 3; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(r.pts[0][0], base + r.pts[0][1]);
+      for (const [x, y] of r.pts) ctx.lineTo(x, base + y);
+      ctx.stroke(); ctx.restore();
     }
 
     // sea of clouds rising into view near the top
@@ -289,6 +299,7 @@ export class Scenery {
       const g = ctx.createLinearGradient(0, top, 0, top + H * 0.8);
       g.addColorStop(0, lit); g.addColorStop(1, haze);
       ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = mixColor(lit, '#1c2440', 0.45); ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
       ctx.save(); ctx.clip();
       // shadowed left half and a few rock bands
       const sg = ctx.createLinearGradient(p.x - p.w, 0, p.x + p.w * 0.3, 0);
@@ -405,7 +416,7 @@ export class Scenery {
     const rg = g.createLinearGradient(0, 0, 0, depth);
     rg.addColorStop(0, rockLight); rg.addColorStop(0.35, rock); rg.addColorStop(1, rockDark);
     g.fillStyle = rg; g.fill();
-    g.lineWidth = 2; g.strokeStyle = 'rgba(50,32,22,0.85)'; g.stroke();
+    g.lineWidth = 3.2; g.lineJoin = 'round'; g.strokeStyle = '#3a2316'; g.stroke();
     g.save(); g.clip();
     // facets
     for (let i = 0; i < w / 18 + 2; i++) {
@@ -449,14 +460,23 @@ export class Scenery {
     if (p.kind === 'crumble') { top = '#c9b169'; topDark = '#8f7a3e'; tip = '#e8d48e'; }
     if (snowy) { top = '#f4f8ff'; topDark = '#b9c9e6'; tip = '#ffffff'; }
     g.beginPath();
-    g.moveTo(-4, 0);
-    g.lineTo(w + 4, 0);
-    for (let x = w + 4; x >= -4; x -= 7) g.lineTo(x, 7 + R.range(0, 6) + (x < 8 || x > w - 8 ? 4 : 0));
+    g.moveTo(-5, 1);
+    g.quadraticCurveTo(-6, -3, -1, -3);
+    g.lineTo(w + 1, -3);
+    g.quadraticCurveTo(w + 6, -3, w + 5, 1);
+    // soft scalloped drips of grass (or snow) hanging over the rock
+    const bumps = Math.max(3, Math.round((w + 10) / 16)), bw = (w + 10) / bumps;
+    for (let i = 0; i < bumps; i++) {
+      const x1 = w + 5 - (i + 1) * bw, xm = w + 5 - (i + 0.5) * bw;
+      g.quadraticCurveTo(xm, (snowy ? 15 : 13) + R.range(-2, 3), x1, 3 + R.range(0, 2));
+    }
     g.closePath();
     const tg = g.createLinearGradient(0, -4, 0, 12);
     tg.addColorStop(0, tip); tg.addColorStop(0.4, top); tg.addColorStop(1, topDark);
     g.fillStyle = tg; g.fill();
-    g.strokeStyle = 'rgba(40,50,25,0.55)'; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = snowy ? '#5a6a8a' : '#2f4a1e'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1.4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(4, -0.5); g.lineTo(w * 0.45, -0.5); g.stroke();
     if (snowy) {
       // icicles
       g.fillStyle = 'rgba(220,240,255,0.9)';

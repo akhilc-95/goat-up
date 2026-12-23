@@ -17,6 +17,20 @@ function ell(ctx, x, y, rx, ry, rot = 0) {
   ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
 }
 
+// A cloud-like fluffy ellipse: soft bumps all round (storybook fur)
+function fluffy(ctx, x, y, rx, ry, n, bump) {
+  const pt = (a, k) => [x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k];
+  const [sx, sy] = pt(0, 1);
+  ctx.moveTo(sx, sy);
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2, am = (a0 + a1) / 2;
+    const k = 1 + bump / Math.min(rx, ry);
+    const [cx, cy] = pt(am, k * 1.04), [ex, ey] = pt(a1, 1);
+    ctx.quadraticCurveTo(cx, cy, ex, ey);
+  }
+  ctx.closePath();
+}
+
 // A tapered, curved horn following a cubic curve
 function hornPath(ctx, pts, w0, w1, steps = 14) {
   const [p0, p1, p2, p3] = pts;
@@ -49,7 +63,7 @@ function drawHorn(ctx, pts, w0, colors, dark, glow) {
   if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 12; }
   ctx.fillStyle = g; ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.lineWidth = 1.6; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = OUT; ctx.stroke();
   // growth rings
   ctx.strokeStyle = 'rgba(58,40,28,0.45)'; ctx.lineWidth = 1;
   for (let i = 2; i < L.length - 3; i += 2) {
@@ -71,13 +85,14 @@ function leg(ctx, hx, hy, ang, knee, len, color, near) {
   const a2 = ang + knee;
   const fx = kx + Math.sin(a2) * len * 0.52, fy = ky + Math.cos(a2) * len * 0.52;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = OUT; ctx.lineWidth = near ? 9.5 : 9;
+  ctx.strokeStyle = OUT; ctx.lineWidth = near ? 11 : 10.5;
   ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
   ctx.strokeStyle = color; ctx.lineWidth = near ? 6.5 : 6;
   ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
   // hoof
-  ctx.fillStyle = '#3b3430';
-  ctx.beginPath(); ctx.ellipse(fx + 0.8, fy + 1, 4.4, 3.2, a2 * -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4a3226'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(fx + 0.8, fy + 1, 4.8, 3.5, a2 * -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(fx - 0.6, fy - 0.2, 1.8, 1, 0, 0, Math.PI * 2); ctx.fill();
 }
 
 // Draws a goat with its feet at (0,0), facing right. `pose` comes from Goat.anim.
@@ -145,7 +160,7 @@ export function drawGoat(ctx, goat, time, opts = {}) {
   ctx.translate(-23, -32);
   ctx.rotate(-0.6 + Math.sin(t * (state === 'idle' ? 6 : 14)) * 0.25);
   ctx.beginPath(); ell(ctx, 0, -4, 4.2, 6.5); ell(ctx, -1.5, -9, 3.4, 4.2);
-  ctx.lineWidth = 3.2; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.lineWidth = 4.2; ctx.strokeStyle = OUT; ctx.stroke();
   ctx.fillStyle = FUR; ctx.fill();
   ctx.fillStyle = FUR_SHADE; ctx.beginPath(); ell(ctx, 1, -2, 2.4, 3.6); ctx.fill();
   ctx.restore();
@@ -153,7 +168,7 @@ export function drawGoat(ctx, goat, time, opts = {}) {
   // ---- body + neck + head as one outlined silhouette ----
   const silhouette = () => {
     ctx.beginPath();
-    ell(ctx, -2, -29, 24, 13.5);
+    fluffy(ctx, -2, -29, 23, 12.8, 14, 1.9);
     ctx.moveTo(10, -36);
     ctx.quadraticCurveTo(17, -50, 25, -50);
     ctx.lineTo(28, -40);
@@ -166,7 +181,7 @@ export function drawGoat(ctx, goat, time, opts = {}) {
     ell(ctx, 33.5, -42, 7.8, 6.3, 0.2);
   };
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 3.6; ctx.strokeStyle = OUT;
+  ctx.lineWidth = 4.6; ctx.strokeStyle = OUT;
   silhouette(); ctx.stroke();
   ctx.save(); ctx.translate(24, -49); ctx.rotate(headRot); ctx.translate(-24, 49); head(); ctx.stroke(); ctx.restore();
 
@@ -203,7 +218,7 @@ export function drawGoat(ctx, goat, time, opts = {}) {
 
   // bandana in the player's colour (black goats wear none)
   if (goat.color) {
-  ctx.fillStyle = goat.color; ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
+  ctx.fillStyle = goat.color; ctx.strokeStyle = OUT; ctx.lineWidth = 2.1;
   ctx.beginPath();
   ctx.moveTo(12, -41); ctx.quadraticCurveTo(19, -36, 26, -40); ctx.lineTo(27, -35);
   ctx.quadraticCurveTo(19, -30, 11, -35.5); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -223,31 +238,34 @@ export function drawGoat(ctx, goat, time, opts = {}) {
   const hg = ctx.createRadialGradient(27, -50, 2, 27, -46, 15);
   hg.addColorStop(0, PAL.hi); hg.addColorStop(1, FUR);
   ctx.fillStyle = hg; head(); ctx.fill();
+  // fluffy fringe between the horns
+  ctx.beginPath(); fluffy(ctx, 21.5, -56, 6.2, 4.4, 7, 1.6);
+  ctx.fillStyle = PAL.hi; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = OUT; ctx.stroke();
   // beard
-  ctx.fillStyle = FUR_SHADE; ctx.strokeStyle = OUT; ctx.lineWidth = 1.5;
+  ctx.fillStyle = FUR_SHADE; ctx.strokeStyle = OUT; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(29, -38); ctx.quadraticCurveTo(28, -31, 30.5, -27 + Math.sin(t * 5) * 0.6);
   ctx.quadraticCurveTo(33, -32, 35, -37.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   // ear
   ctx.save(); ctx.translate(18, -52); ctx.rotate(0.35 + Math.sin(t * 1.3) * 0.08 + (state === 'jump' ? -0.3 : 0));
   ctx.beginPath(); ctx.ellipse(-7, 0, 9, 3.8, 0, 0, Math.PI * 2);
-  ctx.fillStyle = FUR; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.fillStyle = FUR; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = OUT; ctx.stroke();
   ctx.beginPath(); ctx.ellipse(-6.5, 0.3, 6, 1.8, 0, 0, Math.PI * 2); ctx.fillStyle = PAL.ear; ctx.fill();
   ctx.restore();
   // near horn (rank coloured)
   drawHorn(ctx, [[22, -55], [17, -70], [2, -73], [-2, -61]], 8.5, hornCols, false, opts.hornGlow);
   // cheek
-  ctx.fillStyle = PAL.cheek; ctx.beginPath(); ctx.ellipse(32, -43.5, 4, 2.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = PAL.cheek; ctx.beginPath(); ctx.ellipse(32, -43.2, 4.8, 3.1, 0, 0, 7); ctx.fill();
   // eye
   const blink = A.blink < 0 ? 1 : 0;
   ctx.save();
   ctx.beginPath(); ctx.ellipse(28.5, -49, 4.6, 5.4, -0.1, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.9; ctx.strokeStyle = OUT; ctx.stroke();
   ctx.clip();
   const look = state === 'fall' ? 1.2 : state === 'jump' ? -1 : 0;
   ctx.beginPath(); ctx.arc(29.6, -48.6 + look, 3.7, 0, 7); ctx.fillStyle = PAL.iris; ctx.fill();
   ctx.lineWidth = 0.8; ctx.strokeStyle = PAL.irisRing; ctx.stroke();
   ctx.fillStyle = '#1e140e'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(27.4, -49.5 + look, 4.6, 1.9, 1) : ctx.rect(27.4, -49.5 + look, 4.6, 1.9); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(28.2, -50.6 + look, 1.25, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(28.2, -50.8 + look, 1.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(31, -47 + look, 0.7, 0, 7); ctx.fill();
   if (blink) { ctx.fillStyle = FUR; ctx.fillRect(22, -56, 14, 14); }
   ctx.restore();
   if (blink) { ctx.strokeStyle = OUT; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(24.4, -48.5); ctx.quadraticCurveTo(28.5, -46.5, 32.8, -49); ctx.stroke(); }
