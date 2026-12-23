@@ -22,6 +22,8 @@ export class MultiUI {
     $('codeInput').addEventListener('input', (e) => { e.target.value = cleanCode(e.target.value); });
     $('codeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') this.join($('codeInput').value); });
     game.onResults = (s) => this.onResults(s);
+    // coming back from another app (for example after sending the code): reconnect the room
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.net) this.net.wake(); });
   }
 
   // ---------- screen ----------
@@ -70,6 +72,7 @@ export class MultiUI {
       : m === 'started' ? 'That race already started. Try again in a minute.'
       : m === 'offline' ? 'Multiplayer needs an internet connection.'
       : m === 'busy' ? 'All public races are busy. Create a room instead.'
+      : m === 'timeout' || m === 'failed' ? 'Could not reach the room. Ask your friend to keep the game open on the room screen, then try again.'
       : 'Could not connect. Check your internet and try again.';
   }
 
@@ -87,7 +90,7 @@ export class MultiUI {
   async create() {
     this.busy(true); this.status('Creating room…');
     const net = this.makeNet();
-    try { await net.createRoom(); this.view('lobby'); this.paintLobby(); this.status('Share the code. Start when your friends are in.'); }
+    try { await net.createRoom(); this.view('lobby'); this.paintLobby(); this.status('Share the code, then come back here. Keep this screen open until your friends join.'); }
     catch (e) { net.leave(); this.net = null; this.status(this.explain(e)); }
     this.busy(false);
   }
@@ -95,7 +98,7 @@ export class MultiUI {
   async join(code) {
     code = cleanCode(code);
     if (code.length !== 5) { this.status('Room codes have 5 letters.'); return; }
-    this.busy(true); this.status('Joining…');
+    this.busy(true); this.status('Joining… on mobile data this can take up to half a minute.');
     const net = this.makeNet();
     try { await net.joinRoom(code); this.view('lobby'); this.paintLobby(); this.status('Joined! Waiting for the host to start…'); }
     catch (e) { net.leave(); this.net = null; this.status(this.explain(e)); }

@@ -279,4 +279,98 @@ kbd{display:inline-block;min-width:1.7em;padding:0 .35em;border-radius:6px;backg
 .btn.mp:disabled,.mp-view .btn:disabled{opacity:.55}
 .stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.two b{font:26px/1.1 var(--display);color:#3a2316}
 [hidden]{display:none!important}
-.touch-only{display:none!important}.touch .touch-only{display:grid!important}.touch .key-only{display:none!important}
+
+/* =====================================================================
+   Version 2: difficulty and speed pickers, bigger phone buttons,
+   and menus and popups that fit small phones (iPhone 6, iPhone SE).
+   ===================================================================== */
+.settings{display:flex;flex-direction:column;gap:6px;background:rgba(24,28,52,.55);border:2px solid rgba(255,255,255,.4);border-radius:18px;padding:6px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.seg{display:flex;align-items:center;gap:4px}
+.seg-label{flex:0 0 4.6em;padding-left:6px;font:800 13px/1 var(--ui);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.seg button{flex:1;min-height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font:800 15px/1 var(--ui);padding:0 4px}
+.seg button.on{background:linear-gradient(#ffe27a,#ffb32e);color:#4a2208;box-shadow:0 2px 0 #b4561a}
+.seg.light{background:#efe3cc;border-radius:14px;padding:4px}
+.seg.light .seg-label{color:#5a4636;text-shadow:none;flex-basis:4em}
+.seg.light button{background:transparent;color:#6a5646;min-height:40px}
+.seg.light button.on{background:#fff;color:#3a2316;box-shadow:0 2px 0 #d4c4a4}
+
+/* big, easy phone buttons: one wide pad for left/right so the thumb can slide across */
+.dpad{pointer-events:auto;touch-action:none;gap:10px;padding:10px 10px 0 0;margin:-10px 0 0 -4px}
+.dpad .ctl{pointer-events:none;width:86px;height:86px}
+.dpad .ctl svg{width:42px;height:42px}
+.ctl.jump{width:112px;height:112px}
+.ctl.small{width:64px;height:64px}
+.controls{padding:0 10px calc(env(safe-area-inset-bottom) + 14px)}
+
+/* every popup can scroll if a phone is very short, so no button is ever cut off */
+.panel{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+
+/* ---------- small phones: iPhone 6/7/8 (375 x 667) and shorter ---------- */
+@media (max-height:700px){
+  .screen{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px)}
+  .logo{width:min(64%,270px);margin-top:0}
+  .tag{font-size:18px}
+  .menu-bottom{gap:8px}
+  .btn{min-height:44px;font-size:16px;border-radius:15px}
+  .btn.primary{min-height:54px;font-size:26px}
+  .btn.mp{min-height:44px;font-size:19px}
+  .levelpick{padding:4px;border-radius:16px}
+  .levelpick .arrow{width:40px;height:40px}
+  .lvinfo canvas{width:32px;height:32px}
+  .lvinfo b{font-size:19px}
+  .lvinfo span{font-size:13px}
+  .seg button{min-height:34px;font-size:14px}
+  .scenario{font-size:15px}
+  .best{font-size:14px}
+  .gembar{font-size:13px}
+  .panel{padding:14px 14px 14px;gap:8px;border-radius:22px}
+  .panel h2{font-size:28px}
+  .panel h2.big{font-size:46px}
+  .kicker{font-size:17px}
+  .stats div{padding:5px}
+  .stats b,.stats.two b{font-size:21px}
+  .levelup{padding:6px 10px}
+  .levelup canvas{width:44px;height:44px}
+  .levelup b{font-size:20px}
+  .buybar .btn.primary{min-height:48px;font-size:22px}
+  .roomcode b{font-size:32px}
+  .ctl{width:66px;height:66px}
+  .dpad .ctl{width:76px;height:76px}
+  .ctl.jump{width:96px;height:96px}
+  .ctl.small{width:56px;height:56px}
+}
+/* iPhone SE 1st gen and other very short screens (568 tall) */
+@media (max-height:600px){
+  .logo{width:min(52%,220px)}
+  .tag,.scenario{display:none}
+  .btn.primary{min-height:48px;font-size:23px}
+  .panel h2.big{font-size:40px}
+  .settings{gap:4px;padding:4px}
+  .seg button{min-height:32px}
+}
+/* narrow phones (320 wide) */
+@media (max-width:340px){
+  .menu-bottom .row .btn{font-size:13px;padding:8px 4px}
+  .seg-label{flex-basis:4.2em;font-size:12px;padding-left:4px}
+  .seg button{font-size:13px}
+  .panel{padding:12px 10px}
+  .dpad .ctl{width:70px;height:70px}
+  .ctl.jump{width:90px;height:90px}
+}
+
+/* phones held sideways: the game is an upright game, so ask to turn the phone */
+.rotate{display:none}
+@media (orientation:landscape) and (max-height:500px){
+  #app{width:100vw}
+  .rotate{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    background:radial-gradient(120% 80% at 50% 10%,#5d9bd6 0%,#2c5a8c 45%,#142a4a 100%);color:#fff;text-align:center;padding:20px}
+  .rotate svg{width:64px;height:64px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;animation:turn 2s ease-in-out infinite}
+  .rotate b{font:26px/1.1 var(--display);text-shadow:0 2px 0 rgba(58,35,22,.8)}
+  @keyframes turn{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+}
+
+/* settings button on the main menu */
+.settings-btn{display:flex;align-items:center;justify-content:center;gap:5px}
+.settings-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#settings .panel{gap:12px}

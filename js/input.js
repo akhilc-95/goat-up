@@ -56,6 +56,42 @@ export class Input {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  // Left/right buttons as one pad: press either button, then slide your thumb
+  // across to the other one without lifting it. The side of the pad under
+  // the thumb decides the direction, so turning around is one quick slide.
+  bindDpad(pad, leftEl, rightEl) {
+    const thumbs = new Map();   // pointerId -> 'left' | 'right'
+    const paint = () => {
+      const dirs = [...thumbs.values()];
+      const last = dirs[dirs.length - 1] || null;   // the newest thumb wins
+      this.touch.left = last === 'left'; this.touch.right = last === 'right';
+      leftEl.classList.toggle('down', this.touch.left);
+      rightEl.classList.toggle('down', this.touch.right);
+    };
+    const side = (e) => {
+      const r = pad.getBoundingClientRect();
+      return e.clientX < r.left + r.width / 2 ? 'left' : 'right';
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.usingTouch = true;
+      if (this.onAny) this.onAny(e);
+      try { pad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      thumbs.delete(e.pointerId); thumbs.set(e.pointerId, side(e)); paint();
+    });
+    pad.addEventListener('pointermove', (e) => {
+      if (!thumbs.has(e.pointerId)) return;
+      const s = side(e);
+      if (thumbs.get(e.pointerId) !== s) { thumbs.set(e.pointerId, s); paint(); }
+    });
+    const up = (e) => { if (thumbs.delete(e.pointerId)) paint(); };
+    pad.addEventListener('pointerup', up);
+    pad.addEventListener('pointercancel', up);
+    pad.addEventListener('lostpointercapture', up);
+    pad.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.dpadClear = () => { thumbs.clear(); paint(); };
+  }
+
   // Simple phone controls: left half = slide your thumb to move (slide down to drop),
   // right half = tap to jump (hold for a higher jump, tap again in the air to double jump)
   bindTouchpad(pad, stick, knob) {
@@ -105,7 +141,7 @@ export class Input {
     pad.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  clearTouch() { for (const k in this.touch) this.touch[k] = false; document.querySelectorAll('.ctl.down').forEach((b) => b.classList.remove('down')); const st = document.getElementById('stick'); if (st) st.classList.add('hidden'); }
+  clearTouch() { if (this.dpadClear) this.dpadClear(); for (const k in this.touch) this.touch[k] = false; document.querySelectorAll('.ctl.down').forEach((b) => b.classList.remove('down')); const st = document.getElementById('stick'); if (st) st.classList.add('hidden'); }
 
   // Build this step's input for the local goat
   read() {
