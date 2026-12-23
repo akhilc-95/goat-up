@@ -109,6 +109,11 @@ export class Game {
     this.sound.unlock();
     this.net = null;
     this.multi = multi;   // live races use Normal speed and difficulty for everyone
+    // from the menu, play the place, season and weather the menu promised ("Next: ...")
+    if (!race && this.mode === 'menu' && this.scenario) {
+      const sc = this.scenario;
+      race = { level: this.progress.level, seed: this.seed, placeId: sc.placeId, seasonId: sc.seasonId, weatherId: sc.weatherId };
+    }
     this.newRun(race);
     this.ui.show(null);
     this.ui.hud(true);
