@@ -7,6 +7,7 @@
 import { WORLD_W, MOUNTAIN, PLAYER, FOOD, COMBO_WINDOW, LEVELS, SKILL, HEARTS, DREAM_TIME, LEVEL_DIAMONDS, SUMMIT_DIAMONDS, SPEEDS, DIFFICULTY } from './config.js';
 import { randomScenario, buildScenario } from './scenario.js';
 import { Tutorial, tutorialDone } from './tutorial.js';
+import { haptics } from './music.js';
 import { GhostRecorder, GhostPlayer, ghostFor, saveGhost } from './ghost.js';
 import { ensureStore, skinById } from './store.js';
 import { BlackGoat } from './rivals.js';
@@ -120,6 +121,7 @@ export class Game {
     // very first solo climb: a guided lesson
     if (this.tutorial) this.tutorial.stop();
     this.tutorial = solo && !tutorialDone() ? new Tutorial(this) : null;
+    if (this.music) { this.music.intense = false; this.music.setDuck(1); this.music.play(this.scenario.placeId); }
     this.ui.show(null);
     this.ui.hud(true);
     this.mode = 'countdown';
@@ -128,6 +130,7 @@ export class Game {
     this.input.pressedQueue = 0;
   }
   pause() {
+    if (this.music && (this.mode === 'play' || this.mode === 'countdown')) this.music.setDuck(0.35);
     if (this.mode !== 'play' && this.mode !== 'countdown') return;
     this.resumeMode = this.mode;
     this.mode = 'paused';
@@ -135,6 +138,7 @@ export class Game {
     this.ui.show('pause');
   }
   resume() {
+    if (this.music) this.music.setDuck(1);
     if (this.mode !== 'paused') return;
     this.ui.show(null);
     this.mode = this.resumeMode || 'play';
@@ -142,6 +146,7 @@ export class Game {
     this.last = performance.now();
   }
   toMenu() {
+    if (this.music) { this.music.intense = false; this.music.setDuck(1); this.music.play('menu'); }
     if (this.tutorial) { this.tutorial.stop(); this.tutorial = null; }
     this.newRun();
     this.mode = 'menu';
@@ -262,6 +267,7 @@ export class Game {
       this.handleGuard(bg, g);
     }
     this.director.update(dt, this, playing);
+    if (this.music) this.music.intense = playing && !!this.director.cur;
     g.wind = playing ? this.director.wind : 0;
     this.handleMountainEvents(g);
     if (this.dream > 0) {
@@ -344,6 +350,7 @@ export class Game {
       if (this.tutorial && this.mode === 'play') this.tutorial.onEvent(ev.type);
       switch (ev.type) {
         case 'jump':
+          if (this.mode === 'play') haptics.buzz(8);
           this.stats.jumps++;
           this.particles.dust(ev.x, ev.y, 5, 0.6);
           this.sound.play('jump');
@@ -356,6 +363,7 @@ export class Game {
         case 'land': {
           this.particles.dust(ev.x, ev.y, 4 + Math.round(ev.impact * 10), 0.6 + ev.impact);
           if (ev.big && this.mode === 'play') {
+            haptics.buzz(25);
             this.stats.bigFalls++;
             this.sound.play('bigland'); this.sound.play('oof');
             this.cam.shake = 9;
@@ -385,6 +393,7 @@ export class Game {
     if (this.mode !== 'play' || g.hurt > 0) return;
     this.hearts--;
     this.stats.hits++;
+    haptics.buzz([45, 35, 45]);
     g.knock(dir);
     if (by === 'butt') g.vx *= 1.35;                    // black goats hit hard
     if (ev.down) { g.vy = 300; g.vx = dir * 520; }       // avalanche sweeps you down and across
@@ -449,6 +458,7 @@ export class Game {
   }
 
   caught(by) {
+    if (this.music) { this.music.intense = false; this.music.setDuck(0.45); }
     if (this.tutorial) this.tutorial.stop();
     this.mode = 'finished';
     this.over = true;
@@ -548,6 +558,7 @@ export class Game {
       this.goat.rank = rank;              // horn evolution right now
       this.goat.anim.spin = 1;
       this.ui.setRank(rank, lv);
+      haptics.buzz([30, 40, 30, 40, 80]);
       this.ui.banner('Level up!', `${RANKS[rank].name} horns unlocked`, 'camp');
       this.sound.play('checkpoint'); this.sound.play('rare');
       this.particles.sparkle(this.goat.x, this.goat.y - 50, '255,230,140', 30);
@@ -568,6 +579,8 @@ export class Game {
     s.score += s.bonus;
     this.goat.anim.celebrate = 0.01;
     this.sound.play('win');
+    haptics.buzz([40, 50, 120]);
+    if (this.music) { this.music.intense = false; this.music.setDuck(0.45); }
     this.particles.confetti(WORLD_W / 2, this.mountain.summitY - 20, 120);
     this.ui.banner('Summit!', '', 'win');
     const prev = this.bestHere();
