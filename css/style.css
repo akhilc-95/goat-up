@@ -408,3 +408,33 @@ kbd{display:inline-block;min-width:1.7em;padding:0 .35em;border-radius:6px;backg
 @media (max-height:600px){#playBtn.btn.primary{min-height:48px;font-size:23px}.btn.tile,.menu-bottom .row.icons .btn.mp{min-height:44px}.menu-card .scenario{display:none}}
 #app:has(.screen:not(.hidden):not(#menu)) .coach,#app:has(.screen:not(.hidden):not(#menu)) .coach-hand{visibility:hidden}
 .menu-bottom .row.icons .btn.mp svg{flex:none;width:22px;height:22px}.menu-bottom .row.icons .btn.mp{gap:6px;font-size:18px}
+
+/* ---------- daily goals, streak and achievements ---------- */
+.btn.tile{position:relative}
+.tile-badge{position:absolute;top:4px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e2463a;color:#fff;font:800 11px/18px var(--ui);font-style:normal;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.goals-panel{display:flex;flex-direction:column;gap:10px}
+.goals-panel h3{display:flex;align-items:baseline;justify-content:space-between}
+.goals-panel h3 small{font:800 13px/1 var(--ui);color:#8a6a4a}
+.streak{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:linear-gradient(180deg,#ffe7b8,#ffd08a);border:2px solid #e0a24a}
+.streak .flame{font-size:34px;line-height:1}
+.streak b{display:block;font:24px/1.05 var(--display);color:#7a3a10}
+.streak span{display:block;font:700 13px/1.25 var(--ui);color:#7a5030}
+.streak.cold{background:#efe4cf;border-color:#d8c4a0}.streak.cold .flame{filter:grayscale(1);opacity:.5}
+.goal-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.goal-list li{padding:10px 12px;border-radius:14px;background:#fff;border:2px solid #ead9bb}
+.goal-list li.done{background:#eaf7df;border-color:#9fd27a}
+.g-top{display:flex;justify-content:space-between;gap:8px;font:800 15px/1.2 var(--ui);color:#3a2316}
+.g-top b{flex:none;color:#2f7a1e}
+.g-top b.gem-reward{color:#1d5f9a;padding-left:18px;background:no-repeat left center/14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9 7 3h10l4 6-9 12z' fill='%235fd0ff' stroke='%23143a6a' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.g-bar{height:8px;margin-top:7px;border-radius:4px;background:#efe4cf;overflow:hidden}
+.g-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffb02e,#ff7a3d)}
+.goal-list li.done .g-bar i{background:#5fb83a}
+.goal-list small{display:block;margin-top:4px;font:700 12px/1 var(--ui);color:#8a6a4a}
+.ach-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ach-grid li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 4px;border-radius:14px;background:#f3eadb;border:2px solid #e4d3b4;opacity:.75}
+.ach-grid li.got{background:#fff;border-color:#f0b72a;opacity:1}
+.ach-grid .a-icon{font-size:24px;line-height:1.1}
+.ach-grid li:not(.got) .a-icon{filter:grayscale(1)}
+.ach-grid b{font:800 12px/1.15 var(--ui);color:#3a2316}
+.ach-grid small{font:600 10.5px/1.2 var(--ui);color:#7a5a3a}
+.banner.goal b{color:#9ff0a0}

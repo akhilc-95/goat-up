@@ -84,6 +84,43 @@ function boot() {
     paintSegs();
   })));
   paintSegs();
+  // ---- daily goals, streak and achievements ----
+  ui.goals = game.goals;
+  ui.setBest(game.bestHere(), game.levelIndex, game.progress);
+  const paintGoals = () => {
+    const G = game.goals, st = G.streak();
+    const best = Math.max(G.d.best, st);
+    $('streakNum').textContent = `${st}-day streak`;
+    $('streakNote').textContent = st === 0 ? 'Climb today to start a streak'
+      : !G.playedToday() ? 'Climb today to keep it going!'
+      : best > st ? `Your best is ${best} days. Come back tomorrow!` : `Come back tomorrow to make it ${st + 1} days!`;
+    $('streakBox').classList.toggle('cold', st === 0);
+    const list = $('goalList'); list.innerHTML = '';
+    for (const g of G.list()) {
+      const li = document.createElement('li'); li.className = g.done ? 'done' : '';
+      const top = document.createElement('div'); top.className = 'g-top';
+      const t = document.createElement('span'); t.textContent = g.text;
+      const r = document.createElement('b'); r.textContent = g.done ? 'Done' : `+3`; if (!g.done) r.className = 'gem-reward';
+      top.append(t, r);
+      const bar = document.createElement('div'); bar.className = 'g-bar';
+      const fill = document.createElement('i'); fill.style.width = `${Math.min(100, (g.have / g.target) * 100)}%`;
+      bar.append(fill);
+      const n = document.createElement('small'); n.textContent = g.done ? '' : `${Math.min(g.have, g.target).toLocaleString('en-US')} / ${g.target.toLocaleString('en-US')}`;
+      li.append(top, bar, n); list.append(li);
+    }
+    const grid = $('achGrid'); grid.innerHTML = '';
+    const ach = G.achList();
+    $('achCount').textContent = `${ach.filter((a) => a.got).length} / ${ach.length}`;
+    for (const a of ach) {
+      const li = document.createElement('li'); li.className = a.got ? 'got' : '';
+      const i = document.createElement('span'); i.className = 'a-icon'; i.textContent = a.got ? a.icon : '🔒';
+      const nm = document.createElement('b'); nm.textContent = a.name;
+      const ds = document.createElement('small'); ds.textContent = a.desc;
+      li.append(i, nm, ds); grid.append(li);
+    }
+  };
+  click('goalsBtn', () => { paintGoals(); ui.show('goals'); });
+  click('goalsClose', () => { ui.setBest(game.bestHere(), game.levelIndex, game.progress); ui.show('menu'); });
   click('settingsBtn', () => ui.show('settings'));
   click('settingsClose', () => ui.show('menu'));
   click('tutorialBtn', () => { setTutorialDone(false); game.toMenu(); game.start(); });

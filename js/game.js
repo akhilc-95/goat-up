@@ -8,6 +8,7 @@ import { WORLD_W, MOUNTAIN, PLAYER, FOOD, COMBO_WINDOW, LEVELS, SKILL, HEARTS, D
 import { randomScenario, buildScenario } from './scenario.js';
 import { Tutorial, tutorialDone } from './tutorial.js';
 import { haptics } from './music.js';
+import { Goals } from './goals.js';
 import { GhostRecorder, GhostPlayer, ghostFor, saveGhost } from './ghost.js';
 import { ensureStore, skinById } from './store.js';
 import { BlackGoat } from './rivals.js';
@@ -37,6 +38,8 @@ export class Game {
     this.time = 0; this.acc = 0;
     this.mode = 'menu';
     this.progress = loadProgress();
+    this.goals = new Goals();
+    this.goalT = 0;
     this.settings = loadSettings();
     this.multi = false;
     this.scenery = null;
@@ -243,6 +246,7 @@ export class Game {
       inp = this.input.read();
       inp.jumpPressed = this.input.takeJump();
       this.stats.time += dt;
+      if ((this.goalT += dt) > 0.5) { this.goalT = 0; this.goals.tick(this); }
       this.rec.sample(dt, this.goat);
       if (this.net) this.net.tick(dt, this.goat, -this.goat.y);
     } else {
@@ -474,6 +478,7 @@ export class Game {
     s.levelIndex = this.levelIndex;
     this.progress.skill = clamp(this.progress.skill + SKILL.lose, SKILL.min, SKILL.max);
     saveProgress(this.progress);
+    this.goals.endRun(this);
     s.prevBest = this.bestHere();
     this.sound.play('lose');
     setTimeout(() => {
@@ -605,6 +610,7 @@ export class Game {
     // unlock the next level
     this.addDiamonds(SUMMIT_DIAMONDS);
     saveProgress(this.progress);
+    this.goals.endRun(this);
     setTimeout(() => {
       if (this.mode !== 'finished' || this.outcome !== 'summit') return;
       this.ui.results(s, this.progress);

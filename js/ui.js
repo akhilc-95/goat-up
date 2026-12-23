@@ -18,7 +18,7 @@ export class UI {
       hearts: $('hearts'), hazardTag: $('hazardTag'), hazardText: $('hazardText'), hazardBar: $('hazardBar'), hurt: $('hurtFlash'),
     };
     this.last = {};
-    this.screens = ['menu', 'how', 'pause', 'results', 'store', 'multi', 'settings'];
+    this.screens = ['menu', 'how', 'pause', 'results', 'store', 'multi', 'settings', 'goals'];
     this.buildLegend();
     this.buildTrack();
   }
@@ -225,6 +225,11 @@ export class UI {
     const unlocked = progress.unlocked;
     gemProgress(progress.diamonds, $('gemFill'), $('gemText'));
     $('bestLine').textContent = best ? `Your best here: ${formatTime(best.time, true)}` : '';
+    if (this.goals) {
+      const left = 3 - this.goals.doneCount(), badge = $('goalsBadge');
+      badge.textContent = left > 0 ? String(left) : '';
+      badge.classList.toggle('hidden', left <= 0);
+    }
     const rank = LEVELS[levelIndex].rank;
     $('lvName').textContent = `Level ${levelIndex + 1}`;
     $('lvRank').textContent = RANKS[rank].name;

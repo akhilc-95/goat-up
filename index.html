@@ -106,8 +106,8 @@
         <button class="btn primary" id="playBtn">Play</button>
         <div class="row icons">
           <button class="btn mp" id="mpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="9" r="3.2"/><path d="M2.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M11 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/></svg>Multiplayer</button>
+          <button class="btn ghost tile" id="goalsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></svg><span>Goals</span><em class="tile-badge hidden" id="goalsBadge"></em></button>
           <button class="btn ghost tile" id="storeBtn"><i class="gem"></i><span>Store</span></button>
-          <button class="btn ghost tile" id="howBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8M12 17.2v.1"/></svg><span>Help</span></button>
           <button class="btn ghost tile" id="settingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button>
         </div>
         
@@ -200,6 +200,17 @@
     </section>
 
     <!-- ===== Settings ===== -->
+    <section id="goals" class="screen dim hidden">
+      <div class="panel goals-panel">
+        <h2>Goals</h2>
+        <div class="streak" id="streakBox"><span class="flame" aria-hidden="true">🔥</span><div><b id="streakNum">0-day streak</b><span id="streakNote">Climb today to start a streak</span></div></div>
+        <h3>Today</h3>
+        <ul class="goal-list" id="goalList"></ul>
+        <h3>Achievements <small id="achCount"></small></h3>
+        <ul class="ach-grid" id="achGrid"></ul>
+        <button class="btn primary" id="goalsClose">Done</button>
+      </div>
+    </section>
     <section id="settings" class="screen dim hidden">
       <div class="panel small">
         <h2>Settings</h2>
@@ -220,6 +231,7 @@
           <button class="btn ghost dark" id="musicBtn" aria-pressed="true">Music on</button>
         </div>
         <button class="btn ghost dark" id="vibeBtn" aria-pressed="true">Vibration on</button>
+        <button class="btn ghost dark" id="howBtn">How to play</button>
         <button class="btn primary" id="settingsClose">Done</button>
       </div>
     </section>
