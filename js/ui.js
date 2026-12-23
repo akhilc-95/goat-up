@@ -18,7 +18,7 @@ export class UI {
       hearts: $('hearts'), hazardTag: $('hazardTag'), hazardText: $('hazardText'), hazardBar: $('hazardBar'), hurt: $('hurtFlash'),
     };
     this.last = {};
-    this.screens = ['menu', 'how', 'pause', 'results', 'store', 'multi', 'settings'];
+    this.screens = ['menu', 'how', 'pause', 'results', 'store', 'multi'];
     this.buildLegend();
     this.buildTrack();
   }
@@ -90,7 +90,7 @@ export class UI {
     if (this.last.hearts !== d.hearts) {
       const lost = this.last.hearts !== undefined && d.hearts < this.last.hearts;
       this.last.hearts = d.hearts;
-      e.hearts.innerHTML = Array.from({ length: d.maxHearts || HEARTS }, (_, i) => `<i class="${i < d.hearts ? '' : 'lost'}${lost && i === d.hearts ? ' pop' : ''}"></i>`).join('');
+      e.hearts.innerHTML = Array.from({ length: HEARTS }, (_, i) => `<i class="${i < d.hearts ? '' : 'lost'}${lost && i === d.hearts ? ' pop' : ''}"></i>`).join('');
     }
     // mountain event warning / countdown
     const hz = d.hazard;
@@ -157,7 +157,7 @@ export class UI {
 
   results(s, progress) {
     const win = s.outcome === 'summit';
-    $('resKicker').textContent = win ? 'Summit reached!' : (s.by === 'butt' ? 'Knocked out!' : 'Out of hearts');
+    $('resKicker').textContent = win ? `Level ${s.levelIndex + 1} summit reached` : (s.by === 'butt' ? 'Knocked out by a black goat' : 'Out of hearts');
     if (s.ghostRace) {
       const diff = Math.abs(s.ghostRace.theirs - s.time).toFixed(1);
       const who = s.ghostRace.friend ? 'your friend' : 'your ghost', Who = s.ghostRace.friend ? 'Your friend' : 'Your ghost';
@@ -165,10 +165,9 @@ export class UI {
     }
     const friendRace = s.ghostRace && s.ghostRace.friend;
     $('raceBtn').textContent = friendRace ? 'Rematch' : 'Race your ghost';
-    // keep the popup short: extra buttons only after reaching the summit
-    $('raceBtn').classList.toggle('hidden', !win || (!friendRace && !ghostFor(s.levelIndex)));
+    $('raceBtn').classList.toggle('hidden', !friendRace && !ghostFor(s.levelIndex));
     // challenge links only work when the game is its own web page (not shown inside another page)
-    $('challengeBtn').classList.toggle('hidden', !win || !ghostFor(s.levelIndex) || window.top !== window);
+    $('challengeBtn').classList.toggle('hidden', !ghostFor(s.levelIndex) || window.top !== window);
     $('challengeBtn').textContent = 'Challenge a friend';
     $('shareLink').classList.add('hidden');
     $('resTime').textContent = win ? formatTime(s.time, true) : `${Math.round(metres(s.height)).toLocaleString('en-US')} m`;
@@ -198,8 +197,8 @@ export class UI {
     $('resBonus').textContent = win ? `+${s.bonus.toLocaleString('en-US')}` : formatTime(s.time, true);
     const badge = $('resBest');
     const msgs = [];
-    if (s.newBestTime) msgs.push('New best time!');
-    else if (s.newBestScore) msgs.push('New best score!');
+    if (s.newBestTime) msgs.push('New best time');
+    if (s.newBestScore) msgs.push('New best score');
     badge.textContent = msgs.join(' · ');
     badge.classList.toggle('hidden', msgs.length === 0 || !win);
     $('resPrev').classList.toggle('hidden', !win && !s.prevBest);

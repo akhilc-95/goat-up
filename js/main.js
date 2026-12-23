@@ -41,13 +41,14 @@ function boot() {
   const game = new Game($('game'), ui, sound, input);
 
   // touch controls
-  input.bindDpad($('dpad'), $('btnLeft'), $('btnRight'));
+  input.bindButton($('btnLeft'), 'left');
+  input.bindButton($('btnRight'), 'right');
   input.bindButton($('btnDown'), 'down');
   input.bindButton($('btnJump'), 'jump');
   input.bindTouchpad($('touchpad'), $('stick'), $('knob'));
-  // phone controls: 'buttons' (default, big visible buttons) or 'swipe'
-  let ctlMode = 'buttons';
-  try { ctlMode = localStorage.getItem('goatup.controls.v2') || 'buttons'; } catch (e) { /* storage off */ }
+  // phone controls: 'swipe' (default, simple) or 'buttons' (classic)
+  let ctlMode = 'swipe';
+  try { ctlMode = localStorage.getItem('goatup.controls') || 'swipe'; } catch (e) { /* storage off */ }
   const paintCtl = () => { $('app').classList.toggle('swipe', ctlMode === 'swipe'); $('ctlModeBtn').textContent = ctlMode === 'swipe' ? 'Controls: Swipe' : 'Controls: Buttons'; };
   paintCtl();
 
@@ -65,21 +66,7 @@ function boot() {
   const store = new StoreUI(game, sound);
   click('storeBtn', () => store.open());
   click('storeClose', () => { store.close(); ui.setBest(game.bestHere(), game.levelIndex, game.progress); ui.show('menu'); });
-  click('ctlModeBtn', () => { ctlMode = ctlMode === 'swipe' ? 'buttons' : 'swipe'; try { localStorage.setItem('goatup.controls.v2', ctlMode); } catch (e) { /* storage off */ } paintCtl(); input.clearTouch(); });
-  // difficulty and speed pickers (main menu and pause menu)
-  const segs = document.querySelectorAll('.seg[data-setting]');
-  const paintSegs = () => segs.forEach((seg) => {
-    const cur = game.settings[seg.dataset.setting];
-    seg.querySelectorAll('button').forEach((b) => { const on = b.dataset.value === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
-  });
-  segs.forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    sound.unlock(); sound.play('click');
-    game.setSetting(seg.dataset.setting, b.dataset.value);
-    paintSegs();
-  })));
-  paintSegs();
-  click('settingsBtn', () => ui.show('settings'));
-  click('settingsClose', () => ui.show('menu'));
+  click('ctlModeBtn', () => { ctlMode = ctlMode === 'swipe' ? 'buttons' : 'swipe'; try { localStorage.setItem('goatup.controls', ctlMode); } catch (e) { /* storage off */ } paintCtl(); input.clearTouch(); });
   click('howBtn', () => ui.show('how'));
   click('howClose', () => ui.show(game.mode === 'menu' ? 'menu' : null));
   click('pauseBtn', () => game.pause());
@@ -110,12 +97,6 @@ function boot() {
   const paintSound = () => { soundBtn.textContent = sound.on ? 'Sound on' : 'Sound off'; soundBtn.setAttribute('aria-pressed', String(sound.on)); };
   paintSound();
   soundBtn.addEventListener('click', () => { sound.unlock(); sound.toggle(); paintSound(); sound.play('click'); });
-
-  // phones held sideways: the game needs an upright screen, so pause and ask to turn it
-  const sideways = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-  const onTurn = () => { if (sideways.matches) game.pause(); };
-  if (sideways.addEventListener) sideways.addEventListener('change', onTurn); else if (sideways.addListener) sideways.addListener(onTurn);
-  onTurn();
 
   // pause automatically when the app goes to the background
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); });

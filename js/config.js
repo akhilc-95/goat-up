@@ -141,30 +141,3 @@ export const DREAM_TIME = 9; // seconds of mushroom dream visuals
 // (saved on this device). Diamonds count even if you get knocked out.
 export const LEVEL_DIAMONDS = [0, 30, 80, 160, 280, 450];
 export const SUMMIT_DIAMONDS = 5; // extra diamonds for reaching the summit
-
-// ------------------------------------------------------------
-// Player settings (version 2). Chosen on the main menu.
-// Speed slows the whole game down evenly (like slow motion), so jumps
-// keep the same shape and every ledge can still be reached.
-// The timer counts game time, so best times stay fair at any speed.
-// ------------------------------------------------------------
-export const SPEEDS = {
-  slow:   { name: 'Slow',   scale: 0.7 },
-  normal: { name: 'Normal', scale: 0.85 },
-  fast:   { name: 'Fast',   scale: 1 },    // the speed of version 1
-};
-export const SPEED_ORDER = ['slow', 'normal', 'fast'];
-
-// Difficulty changes the danger, never the mountain's shape:
-//   hearts: hearts you start with
-//   guardsKept: share of black goats on the mountain (0.5 = half of them)
-//   charge: black goat charging speed multiplier
-//   notice: how long the "!" warning shows before a black goat attacks
-//   eventGap: time between mountain events multiplier (bigger = calmer)
-//   skill: how fierce events and black goats are
-export const DIFFICULTY = {
-  easy:   { name: 'Easy',   hearts: 5, guardsKept: 0.5, charge: 0.7,  notice: 1.8, eventGap: 1.6, skill: 0.85 },
-  normal: { name: 'Normal', hearts: 3, guardsKept: 1,   charge: 1,    notice: 1,   eventGap: 1,   skill: 1 },
-  hard:   { name: 'Hard',   hearts: 2, guardsKept: 1,   charge: 1.15, notice: 0.8, eventGap: 0.8, skill: 1.1 },
-};
-export const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];

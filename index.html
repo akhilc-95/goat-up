@@ -49,7 +49,7 @@
         <div class="stick hidden" id="stick"><div class="knob" id="knob"></div></div>
       </div>
       <div class="controls" id="controls">
-        <div class="dpad" id="dpad">
+        <div class="dpad">
           <button class="ctl" id="btnLeft" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg></button>
           <button class="ctl" id="btnRight" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg></button>
         </div>
@@ -61,10 +61,6 @@
       <p class="keyhint" id="keyhint"><kbd>←</kbd><kbd>→</kbd> move &nbsp; <kbd>Space</kbd> jump, again in the air to double jump &nbsp; <kbd>↓</kbd> drop &nbsp; <kbd>P</kbd> pause</p>
     </div>
     <div id="countdown" class="countdown" aria-live="assertive"></div>
-    <div class="rotate" id="rotateHint" aria-live="polite">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
-      <b>Turn your phone upright</b>
-    </div>
 
     <!-- ===== Main menu ===== -->
     <section id="menu" class="screen">
@@ -98,7 +94,7 @@
         <div class="row">
           <button class="btn ghost store-btn" id="storeBtn"><i></i>Store</button>
           <button class="btn ghost" id="howBtn">How to play</button>
-          <button class="btn ghost settings-btn" id="settingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</button>
+          <button class="btn ghost" id="soundBtn" aria-pressed="true">Sound on</button>
         </div>
         <p class="scenario" id="scenarioLine"></p>
         <div class="gembar"><i></i><div class="track2"><div id="gemFill"></div></div><span id="gemText"></span></div>
@@ -163,13 +159,11 @@
         <p class="lead">Climb from the valley to the summit flag. Survive black goats and wild mountain events. Collect diamonds to unlock harder levels and new horns.</p>
         <h3>Controls</h3>
         <ul class="controls-list">
-          <li><b>On a phone</b><span>Big buttons: left and right arrows to move (slide your thumb between them to turn), Jump on the right, down arrow to drop. Prefer swiping? Switch in the pause menu.</span></li>
-          <li><b>Difficulty</b><span>Easy gives you 5 hearts, half the black goats, slower black goats and fewer mountain events. Hard gives you 2 hearts and fiercer goats. Pick it in Settings on the main menu.</span></li>
-          <li><b>Speed</b><span>Slow, Normal or Fast. Slow plays the whole game in slow motion, so it is easier to aim your jumps. Change it in Settings or in the pause menu.</span></li>
-          <li><b>Move</b><span>Left and right buttons, or <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></span></li>
-          <li><b>Jump</b><span>Jump button, or <kbd>Space</kbd> / <kbd>↑</kbd>. Hold for a higher jump.</span></li>
-          <li><b>Double jump</b><span>Press jump again while in the air.</span></li>
-          <li><b>Drop down</b><span>Down button, or <kbd>↓</kbd>, to drop through a ledge.</span></li>
+          <li class="touch-only"><b>On a phone</b><span>Left side: slide your thumb left or right to move, slide down to drop. Right side: tap to jump, tap again in the air to double jump. Prefer buttons? Switch in the pause menu.</span></li>
+          <li class="key-only"><b>Move</b><span>Left and right buttons, or <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></span></li>
+          <li class="key-only"><b>Jump</b><span>Jump button, or <kbd>Space</kbd> / <kbd>↑</kbd>. Hold for a higher jump.</span></li>
+          <li class="key-only"><b>Double jump</b><span>Press jump again while in the air.</span></li>
+          <li class="key-only"><b>Drop down</b><span>Down button, or <kbd>↓</kbd>, to drop through a ledge.</span></li>
           <li><b>Ledge grab</b><span>Just miss a ledge and your goat grabs it and climbs up.</span></li>
         </ul>
         <h3>Watch out</h3>
@@ -191,40 +185,13 @@
       </div>
     </section>
 
-    <!-- ===== Settings ===== -->
-    <section id="settings" class="screen dim hidden">
-      <div class="panel small">
-        <h2>Settings</h2>
-        <div class="seg light" role="radiogroup" aria-label="Difficulty" data-setting="difficulty">
-          <span class="seg-label">Difficulty</span>
-          <button role="radio" data-value="easy">Easy</button>
-          <button role="radio" data-value="normal">Normal</button>
-          <button role="radio" data-value="hard">Hard</button>
-        </div>
-        <div class="seg light" role="radiogroup" aria-label="Game speed" data-setting="speed">
-          <span class="seg-label">Speed</span>
-          <button role="radio" data-value="slow">Slow</button>
-          <button role="radio" data-value="normal">Normal</button>
-          <button role="radio" data-value="fast">Fast</button>
-        </div>
-        <button class="btn ghost dark" id="soundBtn" aria-pressed="true">Sound on</button>
-        <button class="btn primary" id="settingsClose">Done</button>
-      </div>
-    </section>
-
     <!-- ===== Pause ===== -->
     <section id="pause" class="screen dim hidden">
       <div class="panel small">
         <h2>Paused</h2>
         <button class="btn primary" id="resumeBtn">Resume</button>
         <button class="btn ghost dark" id="restartBtn">Restart climb</button>
-        <div class="seg light" role="radiogroup" aria-label="Game speed" data-setting="speed">
-          <span class="seg-label">Speed</span>
-          <button role="radio" data-value="slow">Slow</button>
-          <button role="radio" data-value="normal">Normal</button>
-          <button role="radio" data-value="fast">Fast</button>
-        </div>
-        <button class="btn ghost dark" id="ctlModeBtn">Controls: Buttons</button>
+        <button class="btn ghost dark" id="ctlModeBtn">Controls: Swipe</button>
         <button class="btn ghost dark" id="menuBtn">Main menu</button>
       </div>
     </section>
@@ -240,7 +207,7 @@
           <div><span>Score</span><b id="resScore">0</b></div>
           <div><span id="resBestLbl">Best time</span><b id="resBestVal">—</b></div>
         </div>
-        <div class="gembar light" hidden><i></i><div class="track2"><div id="resGemFill"></div></div><span id="resGemText"></span></div>
+        <div class="gembar light"><i></i><div class="track2"><div id="resGemFill"></div></div><span id="resGemText"></span></div>
         <ol class="mprank hidden" id="mpRank"></ol>
         <div hidden>
           <span id="resBonusLbl"></span><b id="resBonus"></b><b id="resFood"></b><b id="resCombo"></b><b id="resFalls"></b><b id="resSaves"></b>

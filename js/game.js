@@ -4,7 +4,7 @@
 // drawing. Physics runs 120 times a second no matter how fast the
 // screen refreshes, so the game plays the same on every device.
 // ============================================================
-import { WORLD_W, MOUNTAIN, PLAYER, FOOD, COMBO_WINDOW, LEVELS, SKILL, HEARTS, DREAM_TIME, LEVEL_DIAMONDS, SUMMIT_DIAMONDS, SPEEDS, DIFFICULTY } from './config.js';
+import { WORLD_W, MOUNTAIN, PLAYER, FOOD, COMBO_WINDOW, LEVELS, SKILL, HEARTS, DREAM_TIME, LEVEL_DIAMONDS, SUMMIT_DIAMONDS } from './config.js';
 import { randomScenario, buildScenario } from './scenario.js';
 import { GhostRecorder, GhostPlayer, ghostFor, saveGhost } from './ghost.js';
 import { ensureStore, skinById } from './store.js';
@@ -25,7 +25,6 @@ const STEP = 1 / 120;
 const FAR_AWAY = { x: -9999, y: 99999, vy: 0, hurt: 1, climb: null };
 const BEST_KEY = 'goatup.best.v1';
 const PROGRESS_KEY = 'goatup.progress.v1';
-const SETTINGS_KEY = 'goatup.settings.v2';
 
 export class Game {
   constructor(canvas, ui, sound, input) {
@@ -35,8 +34,6 @@ export class Game {
     this.time = 0; this.acc = 0;
     this.mode = 'menu';
     this.progress = loadProgress();
-    this.settings = loadSettings();
-    this.multi = false;
     this.scenery = null;
     this.newRun();
     this.resize();
@@ -66,17 +63,10 @@ export class Game {
     this.runDiamonds = 0;
     this.goat.reset(WORLD_W / 2, 0);
     // black goat guards at different heights, and the mountain event director
-    // difficulty (Easy / Normal / Hard) changes the danger, not the mountain
-    const diff = this.difficulty();
-    const lv = { ...this.level, charge: this.level.charge * diff.charge, noticeMult: diff.notice,
-      eventGap: this.level.eventGap.map((v) => v * diff.eventGap) };
-    const skill = this.progress.skill * diff.skill;
-    const homes = this.mountain.guards.filter((h, i) => diff.guardsKept >= 1 || (i % Math.round(1 / diff.guardsKept)) === 0);
-    this.guards = homes.map((h) => new BlackGoat(h.plat, lv, skill));
-    this.director = new EventDirector(lv, skill);
+    this.guards = this.mountain.guards.map((h) => new BlackGoat(h.plat, this.level, this.progress.skill));
+    this.director = new EventDirector(this.level, this.progress.skill);
     this.over = false;
-    this.maxHearts = diff.hearts;
-    this.hearts = this.maxHearts;
+    this.hearts = HEARTS;
     this.dream = 0;
     this.ghosts = [];
     this.outcome = null;
@@ -105,10 +95,14 @@ export class Game {
   }
 
   // ---------- screen flow ----------
-  start(race = null, multi = false) {
+  start(race = null) {
     this.sound.unlock();
     this.net = null;
-    this.multi = multi;   // live races use Normal speed and difficulty for everyone
+    // from the menu, play the place, season and weather the menu promised ("Next: ...")
+    if (!race && this.mode === 'menu' && this.scenario) {
+      const sc = this.scenario;
+      race = { level: this.progress.level, seed: this.seed, placeId: sc.placeId, seasonId: sc.seasonId, weatherId: sc.weatherId };
+    }
     this.newRun(race);
     this.ui.show(null);
     this.ui.hud(true);
@@ -163,7 +157,7 @@ export class Game {
     this.start();
   }
   // live multiplayer: everyone gets the same mountain from the host
-  startMulti(setup, net) { this.start(setup, true); this.net = net; }
+  startMulti(setup, net) { this.start(setup); this.net = net; }
   updateRemotes(dt) {
     const net = this.net, seen = new Set();
     for (const [id, st] of net.states) {
@@ -192,21 +186,13 @@ export class Game {
   }
   bestHere() { return this.progress.best[this.levelIndex] || null; }
 
-  // ---------- player settings: speed and difficulty ----------
-  difficulty() { return DIFFICULTY[this.multi ? 'normal' : this.settings.difficulty] || DIFFICULTY.normal; }
-  speedScale() { return (SPEEDS[this.multi ? 'normal' : this.settings.speed] || SPEEDS.normal).scale; }
-  setSetting(key, value) {
-    this.settings[key] = value;
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* storage off */ }
-  }
-
   // ---------- main loop ----------
   frame(now) {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.frameDt = this.mode === 'paused' ? 0 : dt;
     if (this.mode !== 'paused') {
-      this.acc += dt * this.speedScale();
+      this.acc += dt;
       let n = 0;
       while (this.acc >= STEP && n < 8) { this.step(STEP); this.acc -= STEP; n++; }
       if (n === 8) this.acc = 0;
@@ -562,7 +548,7 @@ export class Game {
     this.progress.best[this.levelIndex] = { time: prev ? Math.min(prev.time, s.time) : s.time, score: prev ? Math.max(prev.score, s.score) : s.score };
     // the mountain gets a little fiercer as you get better
     const before = this.progress.skill;
-    this.progress.skill = clamp(before + SKILL.win + (this.hearts === this.maxHearts ? SKILL.flawless : 0), SKILL.min, SKILL.max);
+    this.progress.skill = clamp(before + SKILL.win + (this.hearts === HEARTS ? SKILL.flawless : 0), SKILL.min, SKILL.max);
     s.eagleSharper = this.progress.skill > before;
     if (this.net) { s.mp = true; this.net.finished(s.time); }
     // ghost: remember this climb if it is your fastest on this level
@@ -605,7 +591,6 @@ export class Game {
     const boosts = Object.entries(g.boosts).map(([kind, b]) => ({ kind, t: b.t, max: b.max }));
     return {
       hearts: this.hearts,
-      maxHearts: this.maxHearts,
       hazard: this.director.warning,
       dream: this.dream,
       altitude: metres(-g.y), zone: this.scenario.zones[zoneIndexAt(-g.y)].name, diamonds: this.runDiamonds, time: s.time, score: s.score,
@@ -786,11 +771,6 @@ export function levelForDiamonds(d) {
   let lv = 0;
   for (let i = 0; i < LEVEL_DIAMONDS.length; i++) if (d >= LEVEL_DIAMONDS[i]) lv = i;
   return lv;
-}
-
-function loadSettings() {
-  const fresh = { speed: 'normal', difficulty: 'normal' };
-  try { return { ...fresh, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch (e) { return fresh; }
 }
 
 function loadProgress() {

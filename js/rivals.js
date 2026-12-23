@@ -19,7 +19,6 @@ export class BlackGoat {
     this.face = Math.random() < 0.5 ? -1 : 1;
     this.mode = 'patrol'; this.t = 0; this.cool = 0; this.stunT = 0;
     this.charge = level.charge * skill;
-    this.notice = GUARD.notice * (level.noticeMult || 1);
     this.color = null; this.rank = 'shadow';
     this.events = [];
     this.anim = { t: 0, run: Math.random() * 6, sx: 1, sy: 1, spin: 0, blink: 1 + Math.random() * 3, eat: 0, tilt: 0, celebrate: 0 };
@@ -59,7 +58,7 @@ export class BlackGoat {
       case 'notice':
         this.vx = 0;
         this.face = dx >= 0 ? 1 : -1;
-        if (this.t >= this.notice) {
+        if (this.t >= GUARD.notice) {
           if (goat.y < this.y - 20) {
             this.vy = -GUARD.leap; this.vx = this.face * 170; this.air = true;
             A.sx = 0.8; A.sy = 1.25;
