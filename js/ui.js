@@ -224,7 +224,7 @@ export class UI {
   setBest(best, levelIndex = 0, progress = { unlocked: 0, diamonds: 0 }) {
     const unlocked = progress.unlocked;
     gemProgress(progress.diamonds, $('gemFill'), $('gemText'));
-    $('bestLine').textContent = best ? `Best on this level: ${formatTime(best.time, true)} · ${best.score.toLocaleString('en-US')} pts` : 'Reach the summit. Watch out for black goats!';
+    $('bestLine').textContent = best ? `Your best here: ${formatTime(best.time, true)}` : '';
     const rank = LEVELS[levelIndex].rank;
     $('lvName').textContent = `Level ${levelIndex + 1}`;
     $('lvRank').textContent = RANKS[rank].name;

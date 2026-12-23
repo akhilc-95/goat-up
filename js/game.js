@@ -6,6 +6,7 @@
 // ============================================================
 import { WORLD_W, MOUNTAIN, PLAYER, FOOD, COMBO_WINDOW, LEVELS, SKILL, HEARTS, DREAM_TIME, LEVEL_DIAMONDS, SUMMIT_DIAMONDS, SPEEDS, DIFFICULTY } from './config.js';
 import { randomScenario, buildScenario } from './scenario.js';
+import { Tutorial, tutorialDone } from './tutorial.js';
 import { GhostRecorder, GhostPlayer, ghostFor, saveGhost } from './ghost.js';
 import { ensureStore, skinById } from './store.js';
 import { BlackGoat } from './rivals.js';
@@ -109,12 +110,16 @@ export class Game {
     this.sound.unlock();
     this.net = null;
     this.multi = multi;   // live races use Normal speed and difficulty for everyone
+    const solo = !race && !multi;
     // from the menu, play the place, season and weather the menu promised ("Next: ...")
     if (!race && this.mode === 'menu' && this.scenario) {
       const sc = this.scenario;
       race = { level: this.progress.level, seed: this.seed, placeId: sc.placeId, seasonId: sc.seasonId, weatherId: sc.weatherId };
     }
     this.newRun(race);
+    // very first solo climb: a guided lesson
+    if (this.tutorial) this.tutorial.stop();
+    this.tutorial = solo && !tutorialDone() ? new Tutorial(this) : null;
     this.ui.show(null);
     this.ui.hud(true);
     this.mode = 'countdown';
@@ -137,6 +142,7 @@ export class Game {
     this.last = performance.now();
   }
   toMenu() {
+    if (this.tutorial) { this.tutorial.stop(); this.tutorial = null; }
     this.newRun();
     this.mode = 'menu';
     this.ui.hud(false);
@@ -244,6 +250,7 @@ export class Game {
     }
 
     if (this.mode === 'countdown') this.tickCountdown(dt);
+    if (this.tutorial && this.mode === 'play') this.tutorial.update(dt);
 
     g.update(dt, inp, this.mountain);
     if (this.rival && (this.mode === 'play' || this.mode === 'finished')) this.rival.at(this.stats.time);
@@ -334,6 +341,7 @@ export class Game {
   // ---------- reacting to what the goat did ----------
   handleEvents(g) {
     for (const ev of g.events) {
+      if (this.tutorial && this.mode === 'play') this.tutorial.onEvent(ev.type);
       switch (ev.type) {
         case 'jump':
           this.stats.jumps++;
@@ -441,6 +449,7 @@ export class Game {
   }
 
   caught(by) {
+    if (this.tutorial) this.tutorial.stop();
     this.mode = 'finished';
     this.over = true;
     this.outcome = 'caught';
@@ -548,6 +557,7 @@ export class Game {
   }
 
   finish() {
+    if (this.tutorial) this.tutorial.stop();
     this.mode = 'finished';
     this.outcome = 'summit';
     this.finishT = 0;

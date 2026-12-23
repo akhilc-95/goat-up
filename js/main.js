@@ -28,6 +28,7 @@ import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { StoreUI } from './storeUI.js';
 import { MultiUI } from './mpUI.js';
+import { setTutorialDone } from './tutorial.js';
 import { ghostFor, encodeGhost, decodeGhost } from './ghost.js';
 import { buildScenario } from './scenario.js';
 import { formatTime } from './ui.js';
@@ -80,6 +81,7 @@ function boot() {
   paintSegs();
   click('settingsBtn', () => ui.show('settings'));
   click('settingsClose', () => ui.show('menu'));
+  click('tutorialBtn', () => { setTutorialDone(false); game.toMenu(); game.start(); });
   click('howBtn', () => ui.show('how'));
   click('howClose', () => ui.show(game.mode === 'menu' ? 'menu' : null));
   click('pauseBtn', () => game.pause());
