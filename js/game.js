@@ -99,7 +99,9 @@ export class Game {
   resize() {
     const r = this.canvas.parentElement.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // sharpness: phones that struggle are given a lighter picture (see perfWatch)
+    if (this.maxDpr === undefined) { this.maxDpr = 2; try { this.maxDpr = +localStorage.getItem('goatup.quality') || 2; } catch (e) { /* storage off */ } }
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
     const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (w === this.canvas.width && h === this.canvas.height) return;
     this.canvas.width = w; this.canvas.height = h;
@@ -231,8 +233,33 @@ export class Game {
       if (n === 8) this.acc = 0;
     }
     this.render();
+    this.perfWatch(dt);
     if (this.mode === 'play' || this.mode === 'countdown' || this.mode === 'finished') this.ui.update(this.hudData());
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // Speed check: if frames come too slowly while climbing, lower the picture
+  // sharpness a step (2x -> 1.5x -> 1.2x -> 1x) and remember it on this device.
+  // Add ?fps=1 to the address to see the frame rate on screen.
+  perfWatch(dt) {
+    const P = this.perf || (this.perf = { t: 0, n: 0, sum: 0, show: /[?&]fps=1/.test(location.search), el: null, fps: 0 });
+    if (dt <= 0) return;
+    P.t += dt; P.n++; P.sum += dt;
+    if (P.t < 3) return;
+    P.fps = P.n / P.sum;
+    if (P.show) {
+      if (!P.el) { P.el = document.createElement('div'); P.el.style.cssText = 'position:absolute;left:6px;bottom:6px;z-index:99;padding:3px 7px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:700 12px/1.2 monospace;pointer-events:none'; this.canvas.parentElement.append(P.el); }
+      P.el.textContent = `${Math.round(P.fps)} fps · ${this.maxDpr}x · ${this.canvas.width}x${this.canvas.height}`;
+    }
+    if (this.mode === 'play' && !document.hidden && P.fps < 45) {
+      const steps = [2, 1.5, 1.2, 1], i = steps.indexOf(this.maxDpr);
+      if (i >= 0 && i < steps.length - 1 && (window.devicePixelRatio || 1) > steps[i + 1]) {
+        this.maxDpr = steps[i + 1];
+        try { localStorage.setItem('goatup.quality', String(this.maxDpr)); } catch (e) { /* storage off */ }
+        this.resize();
+      }
+    }
+    P.t = 0; P.n = 0; P.sum = 0;
   }
 
   step(dt) {
