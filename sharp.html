@@ -6,6 +6,9 @@
 <div class="row" id="row"></div>
 <script>
 {
+// load the newest game files, not copies the browser kept from an earlier visit
+const FILES = ['index.html', 'css/style.css', ...['main', 'game', 'ui', 'input', 'config', 'scenery', 'goat', 'goatArt', 'world', 'rivals', 'events', 'particles', 'audio', 'net', 'mpUI', 'ghost', 'store', 'storeUI', 'scenario', 'rng'].map((n) => `js/${n}.js`)];
+const freshFiles = Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
 const row = document.getElementById('row');
 const shot = (d) => new Promise((done) => {
   const f = document.createElement('iframe'); f.src = `index.html?t=${Date.now()}&dpr=${d}`; document.body.append(f);
@@ -22,6 +25,6 @@ const shot = (d) => new Promise((done) => {
     }, 3000);
   }, 800);
 });
-(async () => { for (const d of [1, 2, 3]) await shot(d); document.title = 'Goat Up sharpness check: done'; })();
+(async () => { await freshFiles; for (const d of [1, 2, 3]) await shot(d); document.title = 'Goat Up sharpness check: done'; })();
 }
 </script></body></html>

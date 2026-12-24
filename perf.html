@@ -6,6 +6,9 @@
 <div id="out">Running…</div>
 <script>
 {
+// load the newest game files, not copies the browser kept from an earlier visit
+const FILES = ['index.html', 'css/style.css', ...['main', 'game', 'ui', 'input', 'config', 'scenery', 'goat', 'goatArt', 'world', 'rivals', 'events', 'particles', 'audio', 'net', 'mpUI', 'ghost', 'store', 'storeUI', 'scenario', 'rng'].map((n) => `js/${n}.js`)];
+const freshFiles = Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
 const out = document.getElementById('out');
 const PARTS = [['scenery', 'drawBackground', 'Sky, mountains, clouds'], ['scenery', 'drawWalls', 'Cliff walls'], ['scenery', 'drawPlatforms', 'Ledges'], ['scenery', 'drawFlags', 'Flags'],
   ['scenery', 'drawAmbient', 'Floating bits'], ['scenery', 'drawForeground', 'Front leaves and rocks'], ['scenery', 'drawWeather', 'Rain or snow'],
@@ -35,6 +38,7 @@ const run = (d) => new Promise((done) => {
   }, 800);
 });
 (async () => {
+  await freshFiles;
   const res = []; for (const d of [1, 2, 3]) res.push(await run(d));
   const labels = [...new Set(res.flatMap((r) => r.rows.map((x) => x[0])))].sort((a, b) => res[2].rows.find((x) => x[0] === b)?.[1] - res[2].rows.find((x) => x[0] === a)?.[1]);
   const val = (r, l) => (r.rows.find((x) => x[0] === l) || [0, 0])[1].toFixed(1);

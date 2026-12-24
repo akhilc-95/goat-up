@@ -14,6 +14,9 @@ iframe{border:0;background:#000;display:block}
 <div id="out"></div>
 <script>
 {
+// load the newest game files, not copies the browser kept from an earlier visit
+const FILES = ['index.html', 'css/style.css', ...['main', 'game', 'ui', 'input', 'config', 'scenery', 'goat', 'goatArt', 'world', 'rivals', 'events', 'particles', 'audio', 'net', 'mpUI', 'ghost', 'store', 'storeUI', 'scenario', 'rng'].map((n) => `js/${n}.js`)];
+const freshFiles = Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
 const devices = [
   ['320 x 568 (iPhone SE 1st)', 320, 568], ['375 x 667 (iPhone 6/7/8/SE)', 375, 667], ['390 x 844 (iPhone 14)', 390, 844],
   ['412 x 915 (Android)', 412, 915], ['667 x 375 (iPhone 6 sideways)', 667, 375], ['768 x 1024 (iPad)', 768, 1024], ['1280 x 800 (laptop)', 1280, 800],
@@ -60,6 +63,6 @@ function render() {
   });
 }
 addEventListener('hashchange', render);
-render();
+freshFiles.then(render);
 }
 </script></body></html>

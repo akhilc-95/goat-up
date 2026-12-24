@@ -12,6 +12,9 @@ iframe{border:0;width:320px;height:568px;background:#000}
 <div class="row"><iframe id="a" title="Host"></iframe><iframe id="b" title="Friend"></iframe><div id="log"></div></div>
 <script>
 {
+// load the newest game files, not copies the browser kept from an earlier visit
+const FILES = ['index.html', 'css/style.css', ...['main', 'game', 'ui', 'input', 'config', 'scenery', 'goat', 'goatArt', 'world', 'rivals', 'events', 'particles', 'audio', 'net', 'mpUI', 'ghost', 'store', 'storeUI', 'scenario', 'rng'].map((n) => `js/${n}.js`)];
+const freshFiles = Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
 const A = document.getElementById('a'), B = document.getElementById('b'), log = document.getElementById('log');
 const say = (t, cls) => { const s = document.createElement('div'); if (cls) s.className = cls; s.textContent = t; log.append(s); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -66,6 +69,7 @@ async function quick() {
 }
 
 (async () => {
+  await freshFiles;
   await roomTest('Room code, normal connection', '', false);
   await roomTest('Invite link, normal connection', '', true);
   await roomTest('Room code through the relay only (like two phones on mobile data)', '&relay=1', false);
