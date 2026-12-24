@@ -30,7 +30,10 @@ const BEST_KEY = 'goatup.best.v1';
 const PROGRESS_KEY = 'goatup.progress.v1';
 const SETTINGS_KEY = 'goatup.settings.v2';
 const QUALITY_KEY = 'goatup.quality.v3';
-const BG_SHARPNESS = 1.6;   // screen pixels per world unit for the far background   // new key: earlier versions could leave phones stuck on a blurry picture
+const BG_SHARPNESS = 1.6;
+// Most phones are 2.6x to 3.5x. At 2.5x the game looks just as sharp to the eye
+// but has about 30% fewer pixels to paint than at 3x, so it stays smooth.
+const MAX_SHARPNESS = 2.5;   // screen pixels per world unit for the far background   // new key: earlier versions could leave phones stuck on a blurry picture
 
 export class Game {
   constructor(canvas, ui, sound, input) {
@@ -101,9 +104,9 @@ export class Game {
   resize() {
     const r = this.canvas.parentElement.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    // sharpness: draw at the phone's full screen resolution (up to 3x);
+    // sharpness: draw at nearly the phone's full screen resolution (up to 2.5x);
     // only phones that clearly struggle get a lighter picture (see perfWatch)
-    if (this.maxDpr === undefined) { this.maxDpr = 3; try { this.maxDpr = +localStorage.getItem(QUALITY_KEY) || 3; } catch (e) { /* storage off */ } }
+    if (this.maxDpr === undefined) { this.maxDpr = MAX_SHARPNESS; try { this.maxDpr = Math.min(MAX_SHARPNESS, +localStorage.getItem(QUALITY_KEY) || MAX_SHARPNESS); } catch (e) { /* storage off */ } }
     // testing: ?dpr=3 pretends to be a phone with a 3x screen
     const testDpr = +new URLSearchParams(location.search).get('dpr') || 0;
     const dpr = Math.min(testDpr || window.devicePixelRatio || 1, this.maxDpr);
@@ -245,7 +248,7 @@ export class Game {
   }
 
   // Speed check: if frames come too slowly while climbing for 6 seconds in a row,
-  // lower the picture sharpness one step (3x -> 2.5x -> 2x -> 1.5x, never lower).
+  // lower the picture sharpness one step (2.5x -> 2x -> 1.5x, never lower).
   // If that does not make the game faster (some phones are locked to 30 frames
   // a second, for example in battery saver), go back to sharp and stop trying.
   // Add ?fps=1 to the address to see the frame rate on screen.
@@ -266,7 +269,7 @@ export class Game {
       P.tried = null;
     } else if (playing && !P.done) {
       P.slow = P.fps < 40 ? P.slow + 1 : 0;
-      const steps = [3, 2.5, 2, 1.5], i = steps.indexOf(this.maxDpr);
+      const steps = [2.5, 2, 1.5], i = steps.indexOf(this.maxDpr);
       if (P.slow >= 2 && i >= 0 && i < steps.length - 1 && (window.devicePixelRatio || 1) > steps[i + 1]) {
         P.tried = { from: this.maxDpr, fps: P.fps };
         this.setQuality(steps[i + 1], false);
