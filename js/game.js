@@ -29,11 +29,11 @@ const FAR_AWAY = { x: -9999, y: 99999, vy: 0, hurt: 1, climb: null };
 const BEST_KEY = 'goatup.best.v1';
 const PROGRESS_KEY = 'goatup.progress.v1';
 const SETTINGS_KEY = 'goatup.settings.v2';
-const QUALITY_KEY = 'goatup.quality.v3';
-const BG_SHARPNESS = 1.6;
+const QUALITY_KEY = 'goatup.quality.v3';   // new key: earlier versions could leave phones stuck on a blurry picture
+const BG_SHARPNESS = 1.6;                   // screen pixels per world unit for the far background
 // Most phones are 2.6x to 3.5x. At 2.5x the game looks just as sharp to the eye
 // but has about 30% fewer pixels to paint than at 3x, so it stays smooth.
-const MAX_SHARPNESS = 2.5;   // screen pixels per world unit for the far background   // new key: earlier versions could leave phones stuck on a blurry picture
+const MAX_SHARPNESS = 2.5;
 
 export class Game {
   constructor(canvas, ui, sound, input) {
