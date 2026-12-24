@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goat Up performance check</title>
+<style>body{margin:0;background:#222;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:12px}table{border-collapse:collapse;margin-top:8px}td,th{padding:3px 10px;border-bottom:1px solid #444;text-align:right}th:first-child,td:first-child{text-align:left}iframe{position:absolute;left:-9999px;width:393px;height:852px;border:0}#out{white-space:pre-wrap}</style></head><body>
+<p>Measures how long the game takes to draw one frame, part by part, as a 393 x 852 phone at 1x, 2x and 3x. A phone needs under 16 ms a frame for smooth play. This computer is slower than a phone at drawing, so compare the parts with each other.</p>
+<div id="out">Running…</div>
+<script>
+{
+const out = document.getElementById('out');
+const PARTS = [['scenery', 'drawBackground', 'Sky, mountains, clouds'], ['scenery', 'drawWalls', 'Cliff walls'], ['scenery', 'drawPlatforms', 'Ledges'], ['scenery', 'drawFlags', 'Flags'],
+  ['scenery', 'drawAmbient', 'Floating bits'], ['scenery', 'drawForeground', 'Front leaves and rocks'], ['scenery', 'drawWeather', 'Rain or snow'],
+  ['director', 'drawWorld', 'Events'], ['particles', 'draw', 'Dust and sparkles'], ['game', 'drawGuards', 'Black goats'], ['game', 'applyDream', 'Dream effect']];
+const scene = new URLSearchParams(location.search).get('scene') || 'snowing';
+const run = (d) => new Promise((done) => {
+  const f = document.createElement('iframe'); f.src = `index.html?t=${Date.now()}&dpr=${d}`; document.body.append(f);
+  f.onload = () => setTimeout(() => {
+    const w = f.contentWindow, g = w.__goat;
+    g.start({ level: 2, seed: 4242, placeId: 'alpine', seasonId: 'winter', weatherId: scene });
+    g.mode = 'play';
+    g.goat.y = -1800; g.cam.y = g.goat.y - g.viewH * 0.6;      // halfway up, with ledges, goats and food in view
+    const ctx = g.ctx, flush = () => ctx.getImageData(0, 0, 1, 1);
+    const T = {};
+    const wrap = (obj, name, label) => { const o = obj[name].bind(obj); obj[name] = (...a) => { const t = performance.now(); const r = o(...a); flush(); T[label] = (T[label] || 0) + performance.now() - t; return r; }; };
+    for (const [who, name, label] of PARTS) { const obj = who === 'game' ? g : g[who]; if (obj && obj[name]) wrap(obj, name, label); }
+    setTimeout(() => {
+      for (const k in T) delete T[k];
+      const N = 40; let total = 0;
+      for (let i = 0; i < N; i++) { g.step(1 / 120); const t = performance.now(); g.render(); flush(); total += performance.now() - t; }
+      const c = w.document.getElementById('game');
+      const rows = Object.entries(T).map(([k, v]) => [k, v / N]).sort((a, b) => b[1] - a[1]);
+      const parts = rows.reduce((s, r) => s + r[1], 0);
+      done({ d, size: `${c.width} x ${c.height}`, total: total / N, rows, other: Math.max(0, total / N - parts) });
+      f.remove();
+    }, 1500);
+  }, 800);
+});
+(async () => {
+  const res = []; for (const d of [1, 2, 3]) res.push(await run(d));
+  const labels = [...new Set(res.flatMap((r) => r.rows.map((x) => x[0])))].sort((a, b) => res[2].rows.find((x) => x[0] === b)?.[1] - res[2].rows.find((x) => x[0] === a)?.[1]);
+  const val = (r, l) => (r.rows.find((x) => x[0] === l) || [0, 0])[1].toFixed(1);
+  out.innerHTML = `<b>Scene: ${scene}</b><table><tr><th>Part (ms per frame)</th>${res.map((r) => `<th>${r.d}x (${r.size})</th>`).join('')}</tr>`
+    + labels.map((l) => `<tr><td>${l}</td>${res.map((r) => `<td>${val(r, l)}</td>`).join('')}</tr>`).join('')
+    + `<tr><td>Goats and the rest</td>${res.map((r) => `<td>${r.other.toFixed(1)}</td>`).join('')}</tr>`
+    + `<tr><th>Whole frame</th>${res.map((r) => `<th>${r.total.toFixed(1)}</th>`).join('')}</tr></table>`;
+  document.title = 'Goat Up performance check: ' + res.map((r) => `${r.d}x ${r.total.toFixed(1)} ms`).join(', ');
+})();
+}
+</script></body></html>
