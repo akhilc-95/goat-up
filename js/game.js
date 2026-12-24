@@ -29,7 +29,8 @@ const FAR_AWAY = { x: -9999, y: 99999, vy: 0, hurt: 1, climb: null };
 const BEST_KEY = 'goatup.best.v1';
 const PROGRESS_KEY = 'goatup.progress.v1';
 const SETTINGS_KEY = 'goatup.settings.v2';
-const QUALITY_KEY = 'goatup.quality.v3';   // new key: earlier versions could leave phones stuck on a blurry picture
+const QUALITY_KEY = 'goatup.quality.v3';
+const BG_SHARPNESS = 1.6;   // screen pixels per world unit for the far background   // new key: earlier versions could leave phones stuck on a blurry picture
 
 export class Game {
   constructor(canvas, ui, sound, input) {
@@ -113,7 +114,6 @@ export class Game {
     this.viewH = h / this.scale;
     setArtRes(this.scale);                 // reusable pictures match the screen
     if (this.scenery) this.scenery.checkArt();
-    this.vignette = makeVignette(WORLD_W, this.viewH);
     if (this.mode === 'menu') this.cam.y = -this.viewH * 0.56;
   }
 
@@ -700,7 +700,20 @@ export class Game {
     ctx.setTransform(s, 0, 0, s, 0, 0);
     const sx = cam.shake ? (Math.random() - 0.5) * cam.shake : 0;
     const sy = cam.shake ? (Math.random() - 0.5) * cam.shake : 0;
-    this.scenery.drawBackground(ctx, cam, vh, this.time);
+    // The far background (sky, sun, distant mountains, clouds, pillars) is soft and
+    // far away, so it is painted at a lower sharpness into its own picture and then
+    // stretched to the screen. That is about half the work on 3x phone screens.
+    const bgS = Math.min(s, BG_SHARPNESS);
+    if (bgS < s - 0.05) {
+      const bw = Math.round(WORLD_W * bgS), bh = Math.round(vh * bgS);
+      if (!this.bgBuf) { this.bgBuf = document.createElement('canvas'); this.bgCtx = this.bgBuf.getContext('2d'); }
+      if (this.bgBuf.width !== bw || this.bgBuf.height !== bh) { this.bgBuf.width = bw; this.bgBuf.height = bh; }
+      this.bgCtx.setTransform(bgS, 0, 0, bgS, 0, 0);
+      this.scenery.drawBackground(this.bgCtx, cam, vh, this.time);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.bgBuf, 0, 0, this.canvas.width, this.canvas.height);
+      ctx.setTransform(s, 0, 0, s, 0, 0);
+    } else this.scenery.drawBackground(ctx, cam, vh, this.time);
 
     ctx.save();
     ctx.translate(sx, -cam.y + sy);
@@ -746,7 +759,6 @@ export class Game {
     this.director.drawScreen(ctx, this, this.time);
     this.scenery.drawWeather(ctx, vh, this.frameDt || 0.016);
     if (this.scenery.thunder) { this.scenery.thunder = false; this.sound.play('thunder'); }
-    if (this.vignette) ctx.drawImage(this.vignette, 0, 0, WORLD_W, vh);
     this.applyDream();
   }
 
@@ -846,20 +858,6 @@ export class Game {
     ctx.fillText(label, g.x, y + 3);
     ctx.restore();
   }
-}
-
-function makeVignette(w, h) {
-  const c = document.createElement('canvas');
-  c.width = Math.round(w); c.height = Math.round(h);
-  const g = c.getContext('2d');
-  const r = g.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.45, w / 2, h * 0.5, Math.max(w, h) * 0.75);
-  r.addColorStop(0, 'rgba(20,10,30,0)'); r.addColorStop(1, 'rgba(20,10,30,0.38)');
-  g.fillStyle = r; g.fillRect(0, 0, w, h);
-  // warm light from the sun side
-  const l = g.createLinearGradient(w, 0, 0, h);
-  l.addColorStop(0, 'rgba(255,210,140,0.16)'); l.addColorStop(0.5, 'rgba(255,210,140,0)');
-  g.fillStyle = l; g.fillRect(0, 0, w, h);
-  return c;
 }
 
 export function levelForDiamonds(d) {

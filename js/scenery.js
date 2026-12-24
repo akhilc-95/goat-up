@@ -166,7 +166,7 @@ export class Scenery {
     const glow = ctx.createRadialGradient(sx, sy, 10, sx, sy, 330);
     glow.addColorStop(0, 'rgba(255,248,214,0.95)'); glow.addColorStop(0.12, 'rgba(255,236,170,0.55)');
     glow.addColorStop(0.45, 'rgba(255,214,150,0.16)'); glow.addColorStop(1, 'rgba(255,214,150,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, WORLD_W, viewH);
+    ctx.fillStyle = glow; ctx.fillRect(sx - 330, sy - 330, 660, 660);   // only where the glow is
     ctx.fillStyle = '#fffbea'; ctx.beginPath(); ctx.arc(sx, sy, 34, 0, TAU); ctx.fill();
     if (this.sc.night) {
       // moon with craters, and twinkling stars
