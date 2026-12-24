@@ -7,7 +7,7 @@
 <script>
 {
 // load the newest game files, not copies the browser kept from an earlier visit
-const FILES = ['index.html', 'css/style.css', ...['main', 'game', 'ui', 'input', 'config', 'scenery', 'goat', 'goatArt', 'world', 'rivals', 'events', 'particles', 'audio', 'net', 'mpUI', 'ghost', 'store', 'storeUI', 'scenario', 'rng'].map((n) => `js/${n}.js`)];
+const FILES = ['index.html', 'css/style.css', ...['main', 'game', 'ui', 'input', 'config', 'scenery', 'goat', 'goatArt', 'world', 'rivals', 'events', 'particles', 'audio', 'net', 'mpUI', 'ghost', 'store', 'storeUI', 'scenario', 'rng', 'goals', 'music', 'tutorial'].map((n) => `js/${n}.js`)];
 const freshFiles = Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
 const out = document.getElementById('out');
 const PARTS = [['scenery', 'drawBackground', 'Sky, mountains, clouds'], ['scenery', 'drawWalls', 'Cliff walls'], ['scenery', 'drawPlatforms', 'Ledges'], ['scenery', 'drawFlags', 'Flags'],
