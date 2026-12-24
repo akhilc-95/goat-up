@@ -18,7 +18,7 @@ import { RANKS } from './config.js';
 import { Mountain, zoneIndexAt } from './world.js';
 import { Goat } from './goat.js';
 import { drawGoat } from './goatArt.js';
-import { Scenery, drawFood } from './scenery.js';
+import { Scenery, drawFood, setArtRes } from './scenery.js';
 import { Particles } from './particles.js';
 import { NO_INPUT } from './input.js';
 import { metres } from './ui.js';
@@ -29,6 +29,7 @@ const FAR_AWAY = { x: -9999, y: 99999, vy: 0, hurt: 1, climb: null };
 const BEST_KEY = 'goatup.best.v1';
 const PROGRESS_KEY = 'goatup.progress.v1';
 const SETTINGS_KEY = 'goatup.settings.v2';
+const QUALITY_KEY = 'goatup.quality.v3';   // new key: earlier versions could leave phones stuck on a blurry picture
 
 export class Game {
   constructor(canvas, ui, sound, input) {
@@ -99,14 +100,19 @@ export class Game {
   resize() {
     const r = this.canvas.parentElement.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    // sharpness: phones that struggle are given a lighter picture (see perfWatch)
-    if (this.maxDpr === undefined) { this.maxDpr = 2; try { this.maxDpr = +localStorage.getItem('goatup.quality') || 2; } catch (e) { /* storage off */ } }
-    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr);
+    // sharpness: draw at the phone's full screen resolution (up to 3x);
+    // only phones that clearly struggle get a lighter picture (see perfWatch)
+    if (this.maxDpr === undefined) { this.maxDpr = 3; try { this.maxDpr = +localStorage.getItem(QUALITY_KEY) || 3; } catch (e) { /* storage off */ } }
+    // testing: ?dpr=3 pretends to be a phone with a 3x screen
+    const testDpr = +new URLSearchParams(location.search).get('dpr') || 0;
+    const dpr = Math.min(testDpr || window.devicePixelRatio || 1, this.maxDpr);
     const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (w === this.canvas.width && h === this.canvas.height) return;
     this.canvas.width = w; this.canvas.height = h;
     this.scale = w / WORLD_W;
     this.viewH = h / this.scale;
+    setArtRes(this.scale);                 // reusable pictures match the screen
+    if (this.scenery) this.scenery.checkArt();
     this.vignette = makeVignette(WORLD_W, this.viewH);
     if (this.mode === 'menu') this.cam.y = -this.viewH * 0.56;
   }
@@ -238,11 +244,13 @@ export class Game {
     requestAnimationFrame((t) => this.frame(t));
   }
 
-  // Speed check: if frames come too slowly while climbing, lower the picture
-  // sharpness a step (2x -> 1.5x -> 1.2x -> 1x) and remember it on this device.
+  // Speed check: if frames come too slowly while climbing for 6 seconds in a row,
+  // lower the picture sharpness one step (3x -> 2.5x -> 2x -> 1.5x, never lower).
+  // If that does not make the game faster (some phones are locked to 30 frames
+  // a second, for example in battery saver), go back to sharp and stop trying.
   // Add ?fps=1 to the address to see the frame rate on screen.
   perfWatch(dt) {
-    const P = this.perf || (this.perf = { t: 0, n: 0, sum: 0, show: /[?&]fps=1/.test(location.search), el: null, fps: 0 });
+    const P = this.perf || (this.perf = { t: 0, n: 0, sum: 0, show: /[?&]fps=1/.test(location.search), el: null, fps: 0, slow: 0, tried: null, done: false });
     if (dt <= 0) return;
     P.t += dt; P.n++; P.sum += dt;
     if (P.t < 3) return;
@@ -251,15 +259,26 @@ export class Game {
       if (!P.el) { P.el = document.createElement('div'); P.el.style.cssText = 'position:absolute;left:6px;bottom:6px;z-index:99;padding:3px 7px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:700 12px/1.2 monospace;pointer-events:none'; this.canvas.parentElement.append(P.el); }
       P.el.textContent = `${Math.round(P.fps)} fps · ${this.maxDpr}x · ${this.canvas.width}x${this.canvas.height}`;
     }
-    if (this.mode === 'play' && !document.hidden && P.fps < 45) {
-      const steps = [2, 1.5, 1.2, 1], i = steps.indexOf(this.maxDpr);
-      if (i >= 0 && i < steps.length - 1 && (window.devicePixelRatio || 1) > steps[i + 1]) {
-        this.maxDpr = steps[i + 1];
-        try { localStorage.setItem('goatup.quality', String(this.maxDpr)); } catch (e) { /* storage off */ }
-        this.resize();
+    const playing = this.mode === 'play' && !document.hidden;
+    if (playing && P.tried) {
+      // did the last step help?
+      if (P.fps < P.tried.fps + 8) { this.setQuality(P.tried.from, false); P.done = true; } else this.setQuality(this.maxDpr, true);
+      P.tried = null;
+    } else if (playing && !P.done) {
+      P.slow = P.fps < 40 ? P.slow + 1 : 0;
+      const steps = [3, 2.5, 2, 1.5], i = steps.indexOf(this.maxDpr);
+      if (P.slow >= 2 && i >= 0 && i < steps.length - 1 && (window.devicePixelRatio || 1) > steps[i + 1]) {
+        P.tried = { from: this.maxDpr, fps: P.fps };
+        this.setQuality(steps[i + 1], false);
+        P.slow = 0;
       }
     }
     P.t = 0; P.n = 0; P.sum = 0;
+  }
+  setQuality(q, keep) {
+    this.maxDpr = q;
+    if (keep) { try { localStorage.setItem(QUALITY_KEY, String(q)); } catch (e) { /* storage off */ } }
+    this.resize();
   }
 
   step(dt) {

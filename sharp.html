@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goat Up sharpness check</title>
+<style>body{margin:0;background:#222;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:12px}.row{display:flex;gap:16px;flex-wrap:wrap}figure{margin:0}canvas{display:block;image-rendering:pixelated;background:#000}iframe{position:absolute;left:-9999px;width:393px;height:852px;border:0}</style></head><body>
+<p>The same part of the game at 1:1 screen pixels, as a 393 x 852 phone with a 1x, 2x and 3x screen would show it.</p>
+<div class="row" id="row"></div>
+<script>
+{
+const row = document.getElementById('row');
+[1, 2, 3].forEach((d) => {
+  const f = document.createElement('iframe'); f.src = `index.html?t=${Date.now()}&dpr=${d}`; document.body.append(f);
+  const fig = document.createElement('figure'); const cap = document.createElement('figcaption'); const out = document.createElement('canvas');
+  out.width = 160 * d; out.height = 260 * d; out.style.width = (160 * 3) + 'px'; out.style.height = (260 * 3) + 'px';
+  fig.append(cap, out); row.append(fig);
+  f.onload = () => setTimeout(() => {
+    const w = f.contentWindow, g = w.__goat; g.start(); g.mode = 'play';
+    setTimeout(() => {
+      const c = w.document.getElementById('game');
+      // the goat's area near the bottom middle
+      const sx = c.width * 0.33, sy = c.height * 0.62;
+      out.getContext('2d').drawImage(c, sx, sy, out.width, out.height, 0, 0, out.width, out.height);
+      cap.textContent = `${d}x screen: game drawn at ${c.width} x ${c.height} pixels`;
+    }, 4500);
+  }, 800);
+});
+}
+</script></body></html>

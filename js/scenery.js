@@ -11,6 +11,12 @@ import { makeRng, hash, mixColor, smooth, clamp } from './rng.js';
 
 const TAU = Math.PI * 2;
 
+// Sharpness of the pictures the game paints once and reuses (rock ledges,
+// clouds, food, cliff texture), in screen pixels per world unit. The game
+// sets it to match the phone's screen, so they are never stretched and blurry.
+let artRes = 2;
+export function setArtRes(r) { artRes = Math.max(1, Math.min(3, Math.ceil(r * 2) / 2)); return artRes; }
+
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w); c.height = Math.ceil(h);
@@ -49,7 +55,7 @@ export class Scenery {
       { f: 0.22, base: 740, amp: 150, pts: this.ridge(R, 14, 150), snow: 2, col: 'near', trees: true },
     ];
     // clouds live on a slow parallax layer
-    this.cloudSprites = [0, 1, 2].map((i) => this.cloudSprite(makeRng(99 + i), 220 + i * 50, 90 + i * 14));
+    this.paintArt();
     this.clouds = [];
     for (let i = 0; i < 26; i++) {
       this.clouds.push({ x: R.range(-200, 700), ly: R.range(-1800, 500), s: R.range(0.55, 1.2), v: R.range(5, 16), spr: R.int(0, 2), a: R.range(0.75, 1) });
@@ -61,7 +67,6 @@ export class Scenery {
       this.pillars.push({ ly, x: left ? R.range(-40, 110) : R.range(430, 580), w: R.range(80, 140), trees: R.int(2, 5), seed: R.int(0, 1e6) });
     }
     this.platSprites = new Map();
-    this.wallTex = this.rockTexture();
     this.ambient = [];
     for (let i = 0; i < 46; i++) this.ambient.push({ x: R.range(0, WORLD_W), y: R.range(0, 1300), z: R.range(0.4, 1.4), p: R.range(0, TAU) });
     this.fg = [];
@@ -89,8 +94,20 @@ export class Scenery {
     return out;
   }
 
+  // paint the reusable pictures at the current sharpness (again when it changes)
+  paintArt() {
+    this.res = artRes;
+    this.cloudSprites = [0, 1, 2].map((i) => this.cloudSprite(makeRng(99 + i), 220 + i * 50, 90 + i * 14));
+    this.wallTex = this.rockTexture();
+    this.wallPat = null;
+    if (this.platSprites) this.platSprites.clear();
+  }
+  checkArt() { if (this.res !== artRes) this.paintArt(); }
+
   cloudSprite(R, w, h) {
-    const c = makeCanvas(w, h), g = c.getContext('2d');
+    const c = makeCanvas(w * artRes, h * artRes), g = c.getContext('2d');
+    g.scale(artRes, artRes);
+    c.worldW = w; c.worldH = h;
     const blobs = [];
     for (let i = 0; i < 9; i++) blobs.push([R.range(w * 0.18, w * 0.82), R.range(h * 0.42, h * 0.7), R.range(h * 0.2, h * 0.36)]);
     blobs.push([w * 0.5, h * 0.4, h * 0.34]);
@@ -111,7 +128,8 @@ export class Scenery {
   }
 
   rockTexture() {
-    const s = 128, c = makeCanvas(s, s), g = c.getContext('2d');
+    const s = 128, c = makeCanvas(s * artRes, s * artRes), g = c.getContext('2d');
+    g.scale(artRes, artRes);
     const R = makeRng(5);
     g.fillStyle = '#7d6552'; g.fillRect(0, 0, s, s);
     for (let i = 0; i < 26; i++) {
@@ -267,7 +285,7 @@ export class Scenery {
       if (sy > viewH + 50 || sy < -200) continue;
       let x = ((c.x + time * c.v) % 900 + 900) % 900 - 260;
       ctx.globalAlpha = c.a * alpha;
-      ctx.drawImage(spr, x, sy, spr.width * c.s, spr.height * c.s);
+      ctx.drawImage(spr, x, sy, spr.worldW * c.s, spr.worldH * c.s);
     }
     ctx.restore();
   }
@@ -340,8 +358,11 @@ export class Scenery {
         ctx.lineTo(WORLD_W + 5, cam.y + viewH + step);
       }
       ctx.closePath();
-      const pat = ctx.createPattern(this.wallTex, 'repeat');
-      ctx.fillStyle = pat; ctx.fill();
+      if (!this.wallPat) {
+        this.wallPat = ctx.createPattern(this.wallTex, 'repeat');
+        if (this.wallPat.setTransform && window.DOMMatrix) this.wallPat.setTransform(new DOMMatrix().scale(1 / this.res));
+      }
+      ctx.fillStyle = this.wallPat; ctx.fill();
       const g = ctx.createLinearGradient(side ? WORLD_W - 40 : 0, 0, side ? WORLD_W : 40, 0);
       if (side) { g.addColorStop(0, 'rgba(255,220,170,0.25)'); g.addColorStop(1, 'rgba(30,20,20,0.35)'); }
       else { g.addColorStop(0, 'rgba(20,15,20,0.55)'); g.addColorStop(1, 'rgba(20,15,20,0.15)'); }
@@ -367,10 +388,13 @@ export class Scenery {
 
   // ---------------- platforms ----------------
   platformSprite(p) {
-    const key = p.id;
-    if (this.platSprites.has(key)) return this.platSprites.get(key);
-    const spr = this.paintPlatform(p);
-    this.platSprites.set(key, spr);
+    const key = p.id, M = this.platSprites;
+    let spr = M.get(key);
+    if (spr) { M.delete(key); M.set(key, spr); return spr; }   // most recently used goes last
+    spr = this.paintPlatform(p);
+    M.set(key, spr);
+    // keep memory low on phones: forget the ledges that were used longest ago
+    while (M.size > 70) M.delete(M.keys().next().value);
     return spr;
   }
 
@@ -383,8 +407,8 @@ export class Scenery {
     const isBig = p.kind === 'ground' || p.kind === 'camp' || p.kind === 'summit';
     const depth = p.kind === 'ground' ? 170 : p.kind === 'camp' ? 60 : p.kind === 'summit' ? 110 : clamp(p.w * 0.36, 30, 56);
     const W = p.w + pad * 2, H = depth + 60;
-    const c = makeCanvas(W * 2, H * 2), g = c.getContext('2d');
-    g.scale(2, 2);
+    const c = makeCanvas(W * artRes, H * artRes), g = c.getContext('2d');
+    g.scale(artRes, artRes);
     g.translate(pad, 22);
     const w = p.w;
 
@@ -771,7 +795,7 @@ function paintFood(g, type) {
 
 export function drawFood(ctx, f, time) {
   if (f.taken) return;
-  const spr = foodSprite(f.type);
+  const spr = foodSprite(f.type, artRes);
   const bob = Math.sin(time * 3 + f.bob) * 3;
   const rare = f.type === 'golden' || f.type === 'mineral' || f.type === 'mushroom' || f.type === 'diamond';
   let s = 1;
